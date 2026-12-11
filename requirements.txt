@@ -1,0 +1,5 @@
+requests
+gtfs-realtime-bindings
+pandas
+matplotlib
+python-dotenv
