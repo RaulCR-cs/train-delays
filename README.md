@@ -1,5 +1,9 @@
 # Sydney Trains delay predictor
 
+![Banner](assets/banner.png)
+
+Side note: I made the banner above in Blender, from this project's own numbers. No AI images.
+
 Logs live delays from Transport for NSW's free realtime feed, then finds which lines run late and when.
 
 ```
