@@ -1,0 +1,138 @@
+route_id,line,line_name
+APS_1a,T8,T8 Airport & South Line
+APS_1b,T8,T8 Airport & South Line
+APS_1c,T8,T8 Airport & South Line
+APS_1d,T8,T8 Airport & South Line
+APS_1e,T8,T8 Airport & South Line
+APS_1f,T8,T8 Airport & South Line
+APS_2a,T8,T8 Airport & South Line
+APS_2b,T8,T8 Airport & South Line
+APS_2c,T8,T8 Airport & South Line
+APS_2d,T8,T8 Airport & South Line
+APS_2e,T8,T8 Airport & South Line
+APS_2f,T8,T8 Airport & South Line
+BMT_1,BMT,Blue Mountains Line
+BMT_2,BMT,Blue Mountains Line
+CCN_1a,CCN,Central Coast & Newcastle Line
+CCN_1b,CCN,Central Coast & Newcastle Line
+CCN_1c,CCN,Central Coast & Newcastle Line
+CCN_2a,CCN,Central Coast & Newcastle Line
+CCN_2b,CCN,Central Coast & Newcastle Line
+CMB_1a,T5,T5 Cumberland Line
+CMB_1b,T5,T5 Cumberland Line
+CMB_1c,T5,T5 Cumberland Line
+CMB_1d,T5,T5 Cumberland Line
+CMB_2a,T5,T5 Cumberland Line
+CMB_2b,T5,T5 Cumberland Line
+CMB_2c,T5,T5 Cumberland Line
+CMB_2d,T5,T5 Cumberland Line
+CTY_NC1,NRC,NSW TrainLink North Coast Train Services
+CTY_NC1a,NRC,NSW TrainLink North Coast Train Services
+CTY_NC2,NRC,NSW TrainLink North Coast Train Services
+CTY_NW1a,NRW,NSW TrainLink North Western Train Services
+CTY_NW1b,NRW,NSW TrainLink North Western Train Services
+CTY_NW1c,NRW,NSW TrainLink North Western Train Services
+CTY_NW1d,NRW,NSW TrainLink North Western Train Services
+CTY_NW2a,NRW,NSW TrainLink North Western Train Services
+CTY_NW2b,NRW,NSW TrainLink North Western Train Services
+CTY_S1a,STH,NSW TrainLink Southern Train Services
+CTY_S1b,STH,NSW TrainLink Southern Train Services
+CTY_S1c,STH,NSW TrainLink Southern Train Services
+CTY_S1d,STH,NSW TrainLink Southern Train Services
+CTY_S1e,STH,NSW TrainLink Southern Train Services
+CTY_S1f,STH,NSW TrainLink Southern Train Services
+CTY_S1g,STH,NSW TrainLink Southern Train Services
+CTY_S1h,STH,NSW TrainLink Southern Train Services
+CTY_S1i,STH,NSW TrainLink Southern Train Services
+CTY_S2a,STH,NSW TrainLink Southern Train Services
+CTY_S2b,STH,NSW TrainLink Southern Train Services
+CTY_S2c,STH,NSW TrainLink Southern Train Services
+CTY_S2d,STH,NSW TrainLink Southern Train Services
+CTY_S2e,STH,NSW TrainLink Southern Train Services
+CTY_S2f,STH,NSW TrainLink Southern Train Services
+CTY_S2g,STH,NSW TrainLink Southern Train Services
+CTY_S2h,STH,NSW TrainLink Southern Train Services
+CTY_S2i,STH,NSW TrainLink Southern Train Services
+CTY_W1a,WST,NSW TrainLink Western Train Services
+CTY_W1b,WST,NSW TrainLink Western Train Services
+CTY_W2a,WST,NSW TrainLink Western Train Services
+CTY_W2b,WST,NSW TrainLink Western Train Services
+ESI_1a,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_1b,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_1c,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_1d,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_1e,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_1f,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_2a,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_2b,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_2c,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_2d,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_2e,T4,T4 Eastern Suburbs & Illawarra Line
+ESI_2f,T4,T4 Eastern Suburbs & Illawarra Line
+HUN_1a,HUN,Hunter Line
+HUN_1b,HUN,Hunter Line
+HUN_2a,HUN,Hunter Line
+HUN_2b,HUN,Hunter Line
+IWL_1a,T2,T2 Leppington & Inner West Line
+IWL_1b,T2,T2 Leppington & Inner West Line
+IWL_1c,T2,T2 Leppington & Inner West Line
+IWL_1d,T2,T2 Leppington & Inner West Line
+IWL_1e,T2,T2 Leppington & Inner West Line
+IWL_1f,T2,T2 Leppington & Inner West Line
+IWL_1g,T2,T2 Leppington & Inner West Line
+IWL_1i,T2,T2 Leppington & Inner West Line
+IWL_1j,T2,T2 Leppington & Inner West Line
+IWL_2a,T2,T2 Leppington & Inner West Line
+IWL_2b,T2,T2 Leppington & Inner West Line
+IWL_2c,T2,T2 Leppington & Inner West Line
+IWL_2d,T2,T2 Leppington & Inner West Line
+IWL_2e,T2,T2 Leppington & Inner West Line
+IWL_2f,T2,T2 Leppington & Inner West Line
+IWL_2g,T2,T2 Leppington & Inner West Line
+IWL_2i,T2,T2 Leppington & Inner West Line
+IWL_2j,T2,T2 Leppington & Inner West Line
+NSN_1a,T1,T1 North Shore Line
+NSN_2a,T1,T1 North Shore Line
+NSN_2i,T1,T1 North Shore Line
+NSN_2k,T1,T1 North Shore Line
+NTH_1a,T9,T9 Northern Line
+NTH_1b,T9,T9 Northern Line
+NTH_2a,T9,T9 Northern Line
+OLY_1a,T7,T7 Olympic Park Line
+OLY_1b,T7,T7 Olympic Park Line
+OLY_2a,T7,T7 Olympic Park Line
+OLY_2b,T7,T7 Olympic Park Line
+RTTA_DEF,,Out Of Service trips
+RTTA_REV,,Non Revenue trips
+SCO_1a,SCO,South Coast Line
+SCO_1b,SCO,South Coast Line
+SCO_2a,SCO,South Coast Line
+SCO_2b,SCO,South Coast Line
+SHL_1a,SHL,Southern Highlands Line
+SHL_1b,SHL,Southern Highlands Line
+SHL_1c,SHL,Southern Highlands Line
+SHL_1d,SHL,Southern Highlands Line
+SHL_1e,SHL,Southern Highlands Line
+SHL_2a,SHL,Southern Highlands Line
+SHL_2b,SHL,Southern Highlands Line
+SHL_2c,SHL,Southern Highlands Line
+SHL_2d,SHL,Southern Highlands Line
+SHL_2e,SHL,Southern Highlands Line
+T3_1a,T3,T3 Liverpool & Inner West Line
+T3_1b,T3,T3 Liverpool & Inner West Line
+T3_1c,T3,T3 Liverpool & Inner West Line
+T3_1d,T3,T3 Liverpool & Inner West Line
+T3_2a,T3,T3 Liverpool & Inner West Line
+T3_2b,T3,T3 Liverpool & Inner West Line
+T3_2c,T3,T3 Liverpool & Inner West Line
+T3_2d,T3,T3 Liverpool & Inner West Line
+T6_1a,T6,T6 Lidcombe & Bankstown Line
+T6_1b,T6,T6 Lidcombe & Bankstown Line
+T6_1c,T6,T6 Lidcombe & Bankstown Line
+T6_2a,T6,T6 Lidcombe & Bankstown Line
+T6_2b,T6,T6 Lidcombe & Bankstown Line
+T6_2c,T6,T6 Lidcombe & Bankstown Line
+WST_1a,T1,T1 Western Line
+WST_1b,T1,T1 Western Line
+WST_2c,T1,T1 Western Line
+WST_2d,T1,T1 Western Line
