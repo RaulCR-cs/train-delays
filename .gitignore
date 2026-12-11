@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+.env
+out/
+*.db
+
+# internal working notes, kept local
+BRIEF.md
+NIGHT-LOG.md
