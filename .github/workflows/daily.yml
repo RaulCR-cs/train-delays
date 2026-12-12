@@ -26,9 +26,9 @@ jobs:
       - run: python model.py
       - name: Commit
         run: |
-          mkdir -p docs && cp out/delays.png out/weather.png docs/
+          cp out/delays.png out/weather.png assets/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add weather.csv summary docs/delays.png docs/weather.png
+          git add weather.csv summary assets/delays.png assets/weather.png
           git commit -q -m "Daily summary $(date -u +%Y-%m-%d)" || exit 0
           git pull -q --rebase origin main && git push -q origin main
