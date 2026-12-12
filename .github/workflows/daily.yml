@@ -1,0 +1,34 @@
+# Once a day: refresh the weather, rerun the analysis and the model, and commit the
+# summary the Streamlit app reads. 16:30 UTC is 3:30 am in Sydney during daylight saving.
+name: daily summary
+on:
+  schedule:
+    - cron: "30 16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: store
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python weather.py
+      - run: python analyze.py
+      - run: python model.py
+      - name: Commit
+        run: |
+          mkdir -p docs && cp out/delays.png out/weather.png docs/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add weather.csv summary docs/delays.png docs/weather.png
+          git commit -q -m "Daily summary $(date -u +%Y-%m-%d)" || exit 0
+          git pull -q --rebase origin main && git push -q origin main

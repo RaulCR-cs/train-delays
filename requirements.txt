@@ -1,5 +1,7 @@
-requests
-gtfs-realtime-bindings
-pandas
-matplotlib
-python-dotenv
+requests==2.32.5
+gtfs-realtime-bindings==3.0.0
+pandas==2.3.3
+matplotlib==3.10.8
+python-dotenv==1.1.0
+scikit-learn==1.10.0
+streamlit==1.68.0

@@ -7,12 +7,15 @@ Setup: get a free API key at opendata.transport.nsw.gov.au, copy .env.example to
   python logger.py --every 30    # pick your own gap in seconds
   python logger.py --all-stops   # also save the feed's guesses for every later stop
   python logger.py --demo        # no key: logs a fake feed to test the pipeline
+  python logger.py --once --csv store/data   # what the GitHub Action runs: one poll, appended to a daily CSV
 
 By default each poll saves one row per train: its next stop, which carries how late
 it is right now. The later stops are only the feed's predictions and would make the
 database about 11 times bigger.
 """
-import argparse, os, sqlite3, time
+import argparse, csv, os, sqlite3, time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import requests
 from dotenv import load_dotenv
 from google.transit import gtfs_realtime_pb2
@@ -45,21 +48,40 @@ def parse(raw, all_stops=False):
                    st.departure.delay if st.HasField("departure") else None)
             if not all_stops: break  # the first listed stop is the next one
 
-def poll(db, key, demo, all_stops=False):
+HEADER = ["polled_at", "trip_id", "route_id", "stop_id", "stop_seq", "arrival_delay", "departure_delay"]
+
+def save_csv(rows, folder, now):
+    """Append to one CSV per Sydney day, e.g. store/data/2026-12-12.csv."""
+    os.makedirs(folder, exist_ok=True)
+    day = datetime.fromtimestamp(now, ZoneInfo("Australia/Sydney")).strftime("%Y-%m-%d")
+    path = os.path.join(folder, f"{day}.csv"); new = not os.path.exists(path)
+    with open(path, "a", newline="") as f:
+        w = csv.writer(f)
+        if new: w.writerow(HEADER)
+        w.writerows(rows)
+    return path
+
+def poll(db, key, demo, all_stops=False, csv_dir=None):
     raw = fake_feed() if demo else requests.get(URL, headers={"Authorization": f"apikey {key}"}, timeout=30).content
     now = int(time.time()); rows = [(now, *r) for r in parse(raw, all_stops)]
-    db.executemany("INSERT INTO delays VALUES (?,?,?,?,?,?,?)", rows); db.commit()
+    if csv_dir:
+        save_csv(rows, csv_dir, now)
+    else:
+        db.executemany("INSERT INTO delays VALUES (?,?,?,?,?,?,?)", rows); db.commit()
     return len(rows)
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--once", action="store_true"); ap.add_argument("--demo", action="store_true")
     ap.add_argument("--every", type=int, default=60); ap.add_argument("--all-stops", action="store_true")
+    ap.add_argument("--csv", metavar="DIR", help="append to a daily CSV in DIR instead of delays.db")
     a = ap.parse_args(); load_dotenv(); key = os.getenv("TFNSW_API_KEY")
     if not key and not a.demo: raise SystemExit("No TFNSW_API_KEY in .env (or use --demo)")
-    db = sqlite3.connect(DB); init(db)
+    db = None
+    if not a.csv:
+        db = sqlite3.connect(DB); init(db)
     while True:
         try:
-            print(time.strftime("%H:%M:%S"), f"logged {poll(db, key, a.demo, a.all_stops)} rows", flush=True)
+            print(time.strftime("%H:%M:%S"), f"logged {poll(db, key, a.demo, a.all_stops, a.csv)} rows", flush=True)
         except requests.RequestException as err:  # one bad poll shouldn't stop a run that lasts days
             print(time.strftime("%H:%M:%S"), "poll failed:", err, flush=True)
         if a.once or a.demo: break
