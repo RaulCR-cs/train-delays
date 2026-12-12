@@ -1,9 +1,13 @@
 # Polls the live feed every 10 minutes and appends to a daily CSV on the "data" branch,
-# so the logger keeps running when my laptop is off. GitHub can run scheduled jobs late.
+# so the logger keeps running when my laptop is off.
+# GitHub runs scheduled jobs late or drops them when it is busy, worst at the top of the
+# hour, so the cron sits on minutes 3, 13, 23... An outside cron service can also start a
+# run through workflow_dispatch (see "Reliable 10-minute polls" in the README); a run that
+# comes less than 5 minutes after the last poll skips itself, so the two never double up.
 name: log delays
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
 concurrency:
   group: log-delays
@@ -20,11 +24,20 @@ jobs:
         with:
           ref: data
           path: store
+      - name: Skip if polled in the last 5 minutes
+        working-directory: store
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          echo "Last poll ${age}s ago"
+          if [ "$age" -lt 300 ]; then echo "skip=1" >> "$GITHUB_ENV"; fi
       - uses: actions/setup-python@v5
+        if: env.skip != '1'
         with:
           python-version: "3.13"
-      - run: pip install requests==2.32.5 gtfs-realtime-bindings==3.0.0 python-dotenv==1.1.0
+      - if: env.skip != '1'
+        run: pip install requests==2.32.5 gtfs-realtime-bindings==3.0.0 python-dotenv==1.1.0
       - name: Poll once
+        if: env.skip != '1'
         env:
           TFNSW_API_KEY: ${{ secrets.TFNSW_API_KEY }}
         run: |

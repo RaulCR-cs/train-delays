@@ -44,6 +44,18 @@ With real data:
 
 For the GitHub Action, add the key as a repository secret called `TFNSW_API_KEY`.
 
+### Reliable 10-minute polls
+GitHub's own schedule is best effort: runs can start late or be skipped when Actions is busy. To get a poll every 10 minutes anyway, let a free outside cron service start the workflow:
+
+1. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Actions: Read and write** and nothing else.
+2. On [cron-job.org](https://cron-job.org) (or any cron service), add a job every 10 minutes that sends:
+   - `POST https://api.github.com/repos/RaulCR-cs/train-delays/actions/workflows/log.yml/dispatches`
+   - headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`
+   - body `{"ref":"main"}`
+3. A good call gets `204 No Content`. Set a reminder for when the token expires.
+
+The GitHub schedule stays on as a backup, and the workflow skips any run that comes less than 5 minutes after the last poll.
+
 Out of service runs (trains running empty) are left out. Tests: `python -m unittest discover -s tests -t .`
 
 ## Project layout
