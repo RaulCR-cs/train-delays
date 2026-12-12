@@ -1,9 +1,10 @@
 # Polls the live feed every 10 minutes and appends to a daily CSV on the "data" branch,
-# so the logger keeps running when my laptop is off. GitHub can run scheduled jobs late.
+# so the logger keeps running when my laptop is off. GitHub runs scheduled jobs late or
+# drops them when it's busy, worst on the hour, so this one runs at 3, 13, 23 and so on.
 name: log delays
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
 concurrency:
   group: log-delays
