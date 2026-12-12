@@ -1,0 +1,42 @@
+# Polls the live feed every 10 minutes and appends to a daily CSV on the "data" branch,
+# so the logger keeps running when my laptop is off. GitHub can run scheduled jobs late.
+name: log delays
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: log-delays
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: store
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install requests==2.32.5 gtfs-realtime-bindings==3.0.0 python-dotenv==1.1.0
+      - name: Poll once
+        env:
+          TFNSW_API_KEY: ${{ secrets.TFNSW_API_KEY }}
+        run: |
+          if [ -z "$TFNSW_API_KEY" ]; then echo "::warning::No TFNSW_API_KEY secret yet, skipping this poll"; exit 0; fi
+          python logger.py --once --csv store/data
+          echo "polled=1" >> "$GITHUB_ENV"
+      - name: Save
+        if: env.polled == '1'
+        working-directory: store
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -q -m "Poll $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git pull -q --rebase origin data && git push -q origin data

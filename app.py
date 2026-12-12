@@ -1,0 +1,114 @@
+"""How late does my train usually run? A small Streamlit page over the logged delays.
+
+  streamlit run app.py
+
+It reads the summary/ folder that analyze.py writes (the daily GitHub Action refreshes it),
+so the page itself never calls the Transport for NSW API.
+"""
+import json
+from pathlib import Path
+
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+HERE = Path(__file__).parent
+SEA, SEA_LIGHT, INK, GOLD = "#6e7f84", "#99adb6", "#0f0f12", "#c9a35c"
+
+st.set_page_config(page_title="Sydney Trains delays", layout="centered")
+
+
+@st.cache_data(ttl=3600)
+def load():
+    lh = pd.read_csv(HERE / "summary/line_hour.csv")
+    hourly = pd.read_csv(HERE / "summary/hourly.csv", parse_dates=["hour_start"])
+    meta = json.loads((HERE / "summary/meta.json").read_text())
+    model_path = HERE / "summary/model.json"
+    model = json.loads(model_path.read_text()) if model_path.exists() else None
+    return lh, hourly, meta, model
+
+
+lh, hourly, meta, model = load()
+first, last = pd.Timestamp(meta["first"]), pd.Timestamp(meta["last"])
+
+st.title("Sydney Trains delays")
+st.write(f"From Transport for NSW's live feed, one reading per train every 10 minutes. "
+         f"{meta['readings']:,} readings between {first:%d %b %H:%M} and {last:%d %b %H:%M}.")
+
+lines = (lh.groupby(["line", "line_name"]).readings.sum().reset_index()
+           .sort_values("readings", ascending=False))
+names = dict(zip(lines.line_name, lines.line))
+c1, c2 = st.columns([2, 1])
+pick = c1.selectbox("Line", list(names), index=0)
+by_day = lh[lh.line == names[pick]].groupby("day_type").readings.sum()
+day_types = sorted(by_day.index)
+day = c2.radio("Day", day_types, horizontal=True, index=day_types.index(by_day.idxmax()))
+rows = lh[(lh.line == names[pick]) & (lh.day_type == day)].sort_values("hour")
+
+hours = rows.hour.tolist()
+now_hour = pd.Timestamp.now(tz="Australia/Sydney").hour
+start = min(hours, key=lambda h: abs(h - now_hour)) if hours else None
+hour = st.select_slider("Hour", options=hours, value=start, format_func=lambda h: f"{h:02d}:00") if hours else None
+
+if hour is not None:
+    r = rows[rows.hour == hour].iloc[0]
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Average delay", f"{r.avg_delay_min:.1f} min")
+    m2.metric("5+ minutes late", f"{r.late_5min_pct:.0f}%")
+    m3.metric("Readings", f"{int(r.readings):,}")
+    if r.readings < 30:
+        st.caption("Fewer than 30 readings for this hour, so treat it as a rough guess for now.")
+
+    bars = alt.Chart(rows).mark_bar(cornerRadiusTopLeft=2, cornerRadiusTopRight=2).encode(
+        x=alt.X("hour:O", title="hour (Sydney time)"),
+        y=alt.Y("avg_delay_min:Q", title="average delay, minutes"),
+        color=alt.condition(alt.datum.hour == hour, alt.value(INK), alt.value(SEA_LIGHT)),
+        tooltip=[alt.Tooltip("hour:O"), alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes"),
+                 alt.Tooltip("late_5min_pct:Q", format=".0f", title="% 5+ late"), "readings:Q"],
+    ).properties(height=220)
+    st.altair_chart(bars, use_container_width=True)
+
+st.subheader("Every line")
+overall = (lh.assign(w=lh.avg_delay_min * lh.readings, lw=lh.late_5min_pct * lh.readings)
+             .groupby("line_name")[["w", "lw", "readings"]].sum())
+overall = pd.DataFrame({
+    "average delay (min)": (overall.w / overall.readings).round(2),
+    "5+ min late (%)": (overall.lw / overall.readings).round(1),
+    "readings": overall.readings.astype(int),
+}).sort_values("average delay (min)", ascending=False)
+st.dataframe(overall, use_container_width=True)
+st.caption("Lines with only a few hundred readings move around a lot from day to day.")
+
+st.subheader("Weather")
+if "rain_mm" in hourly:
+    # a new run starts after every hour with no readings, so the line breaks there instead of bridging it
+    hourly["run"] = hourly.avg_delay_min.isna().cumsum()
+    logged = hourly[hourly.avg_delay_min.notna()]
+    base = alt.Chart(hourly).encode(x=alt.X("hour_start:T", title=None))
+    delay = alt.Chart(logged).mark_line(color=SEA, strokeWidth=2, point=alt.OverlayMarkDef(color=SEA, size=18)).encode(
+        x=alt.X("hour_start:T", title=None), y=alt.Y("avg_delay_min:Q", title="average delay, min"),
+        detail="run:N", tooltip=[alt.Tooltip("hour_start:T", format="%d %b %H:00"),
+                                 alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes")])
+    top = max(float(hourly.rain_mm.max() or 0), 1.0)
+    rain = base.mark_bar(color=GOLD).encode(
+        y=alt.Y("rain_mm:Q", title="rain, mm", scale=alt.Scale(domain=[0, top]), axis=alt.Axis(format=".0f", tickCount=2))
+    ).properties(height=90)
+    st.altair_chart(alt.vconcat(delay.properties(height=200), rain), use_container_width=True)
+    wet = logged[logged.rain_mm.fillna(0) > 0]
+    if len(wet) >= 3:
+        dry = logged[logged.rain_mm.fillna(0) == 0]
+        st.write(f"Rainy hours averaged {wet.avg_delay_min.mean():.2f} min late, "
+                 f"dry hours {dry.avg_delay_min.mean():.2f} min ({len(wet)} rainy hours so far).")
+    else:
+        st.write(f"It has rained in {len(wet)} of the logged hours so far, which is too few to compare.")
+else:
+    st.write("No weather data yet. Run weather.py.")
+
+if model:
+    st.subheader("Prediction test")
+    st.write(f"Held back {model['test_rows']:,} readings and predicted them two ways. "
+             f"Guessing each line's average delay was off by {model['baseline_mae']:.2f} min on average. "
+             f"The model (line, hour, day, rain, temperature, wind) was off by {model['model_mae']:.2f} min.")
+
+st.caption("Data: Transport for NSW Open Data (CC BY 4.0) and Open-Meteo. "
+           "Code: github.com/RaulCR-cs/train-delays")
