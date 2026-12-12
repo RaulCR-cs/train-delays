@@ -42,7 +42,7 @@ With real data:
 4. Run `python logger.py` and leave it running.
 5. Then `python weather.py`, `python analyze.py` and `python model.py`.
 
-For the GitHub Action, add the key as a repository secret called `TFNSW_API_KEY`.
+For the GitHub Action, add the key as a repository secret called `TFNSW_API_KEY`. GitHub's schedule is best effort, so its polls can come late or not at all when Actions is busy. The laptop logger fills those gaps while it's running, and `data_io.py` keeps only one reading per train per 10 minutes, so the two sources never count twice.
 
 Out of service runs (trains running empty) are left out. Tests: `python -m unittest discover -s tests -t .`
 
