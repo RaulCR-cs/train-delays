@@ -14,7 +14,7 @@ First 13 hours (Friday night and Saturday morning, 15,867 readings): among the S
 
 ## How it works
 
-1. `logger.py` reads the GTFS realtime feed (protobuf) and saves each train's next stop and how late it is. On my laptop it runs every minute. A GitHub Action runs it every 10 minutes and appends to a daily CSV on the [data branch](https://github.com/RaulCR-cs/train-delays/tree/data), so logging carries on when the laptop is off.
+1. `logger.py` reads the GTFS realtime feed and saves each train's next stop and delay. My laptop checks every minute. A GitHub Action aims to check every ten minutes and appends readings to a daily CSV on the [data branch](https://github.com/RaulCR-cs/train-delays/tree/data). It retries temporary network failures twice. A failed request or an empty feed marks the run as failed.
 2. `data_io.py` merges both sources and keeps one reading per train per 10 minutes, so the laptop's extra polls don't count ten times.
 3. `weather.py` pulls hourly rain, temperature and wind for Sydney from Open-Meteo (free, no key).
 4. `analyze.py` makes the chart above, compares rainy hours with dry ones, and writes the summary files the app reads.
@@ -33,7 +33,7 @@ python logger.py --demo     # test without a key
 streamlit run app.py        # the app, from the committed summary files
 ```
 
-The app is also live at https://sydney-train-delays.streamlit.app and updates after each nightly run.
+The [app](https://sydney-train-delays.streamlit.app) shows the latest reading in the nightly summary and how many ten-minute intervals had data. An interval counts if at least one train had a recorded delay. A gap tells you nothing about whether trains ran on time.
 
 With real data:
 1. Sign up at opendata.transport.nsw.gov.au and create an app to get a free API key.

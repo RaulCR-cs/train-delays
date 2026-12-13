@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 import requests
 from dotenv import load_dotenv
 from google.transit import gtfs_realtime_pb2
+from google.protobuf.message import DecodeError
 
 URL = "https://api.transport.nsw.gov.au/v2/gtfs/realtime/sydneytrains"
 DB = "delays.db"
@@ -44,8 +45,8 @@ def parse(raw, all_stops=False):
         tu = e.trip_update
         for st in tu.stop_time_update:
             yield (tu.trip.trip_id, tu.trip.route_id, st.stop_id, st.stop_sequence,
-                   st.arrival.delay if st.HasField("arrival") else None,
-                   st.departure.delay if st.HasField("departure") else None)
+                   st.arrival.delay if st.arrival.HasField("delay") else None,
+                   st.departure.delay if st.departure.HasField("delay") else None)
             if not all_stops: break  # the first listed stop is the next one
 
 HEADER = ["polled_at", "trip_id", "route_id", "stop_id", "stop_seq", "arrival_delay", "departure_delay"]
@@ -61,9 +62,30 @@ def save_csv(rows, folder, now):
         w.writerows(rows)
     return path
 
-def poll(db, key, demo, all_stops=False, csv_dir=None):
-    raw = fake_feed() if demo else requests.get(URL, headers={"Authorization": f"apikey {key}"}, timeout=30).content
+def fetch_feed(key, attempts):
+    """Retry temporary network failures before writing any rows."""
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.get(URL, headers={"Authorization": f"apikey {key}"}, timeout=30)
+            response.raise_for_status()
+            return response.content
+        except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as err:
+            if attempt == attempts:
+                raise
+            if err.response is not None and err.response.status_code not in (408, 429, 500, 502, 503, 504):
+                raise
+            print(f"Feed request {attempt} failed. Retrying.", flush=True)
+            time.sleep(5 * attempt)
+
+
+def poll(db, key, demo, all_stops=False, csv_dir=None, attempts=1):
+    if demo:
+        raw = fake_feed()
+    else:
+        raw = fetch_feed(key, attempts)
     now = int(time.time()); rows = [(now, *r) for r in parse(raw, all_stops)]
+    if not rows:
+        raise ValueError("The feed returned no train updates.")
     if csv_dir:
         save_csv(rows, csv_dir, now)
     else:
@@ -81,8 +103,11 @@ def main():
         db = sqlite3.connect(DB); init(db)
     while True:
         try:
-            print(time.strftime("%H:%M:%S"), f"logged {poll(db, key, a.demo, a.all_stops, a.csv)} rows", flush=True)
-        except requests.RequestException as err:  # one bad poll shouldn't stop a run that lasts days
+            count = poll(db, key, a.demo, a.all_stops, a.csv, attempts=3 if a.once else 1)
+            print(time.strftime("%H:%M:%S"), f"logged {count} rows", flush=True)
+        except (requests.RequestException, DecodeError, ValueError) as err:
+            if a.once or a.demo:
+                raise SystemExit(f"Poll failed. {err}") from err
             print(time.strftime("%H:%M:%S"), "poll failed:", err, flush=True)
         if a.once or a.demo: break
         time.sleep(a.every)

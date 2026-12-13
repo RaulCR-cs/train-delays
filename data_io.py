@@ -14,6 +14,11 @@ COLUMNS = ["polled_at", "trip_id", "route_id", "stop_id", "stop_seq", "arrival_d
 SLOT = 600  # seconds
 
 
+def interval_count(first, last):
+    """Count ten-minute slots touched by the observations, including both ends."""
+    return int(last.timestamp()) // SLOT - int(first.timestamp()) // SLOT + 1
+
+
 def load_readings(db="delays.db", csv_dir="store/data", routes="routes.csv") -> pd.DataFrame:
     parts = []
     if os.path.exists(db):
@@ -29,9 +34,9 @@ def load_readings(db="delays.db", csv_dir="store/data", routes="routes.csv") -> 
 def tidy(df: pd.DataFrame, routes="routes.csv") -> pd.DataFrame:
     df = df.copy()
     df["slot"] = df.polled_at // SLOT
-    df = df.sort_values("polled_at").drop_duplicates(["trip_id", "slot"])
-    df["delay_min"] = df.arrival_delay.fillna(df.departure_delay) / 60
+    df["delay_min"] = df.arrival_delay.where(df.arrival_delay.notna(), pd.to_numeric(df.departure_delay)) / 60
     df = df[df.delay_min.notna()]
+    df = df.sort_values("polled_at").drop_duplicates(["trip_id", "slot"])
     if routes and os.path.exists(routes):
         df = df.merge(pd.read_csv(routes), on="route_id", how="left")
         df = df[df.line.notna()]  # out of service runs have no line

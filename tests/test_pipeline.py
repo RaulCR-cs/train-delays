@@ -2,6 +2,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 import pandas as pd
 
@@ -12,6 +13,54 @@ from model import build, evaluate
 
 
 class Logger(unittest.TestCase):
+    def test_scheduled_poll_retries_a_temporary_outage(self):
+        response = mock.Mock(content=logger.fake_feed())
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch("sys.argv", ["logger.py", "--once", "--csv", folder]), \
+                mock.patch.object(logger, "load_dotenv"), \
+                mock.patch.dict(os.environ, {"TFNSW_API_KEY": "test"}), \
+                mock.patch.object(logger.time, "sleep"), \
+                mock.patch.object(logger.requests, "get", side_effect=[logger.requests.Timeout, response]) as get:
+            logger.main()
+            self.assertEqual(get.call_count, 2)
+            self.assertEqual(len(pd.read_csv(os.path.join(folder, os.listdir(folder)[0]))), 3)
+
+    def test_failed_single_poll_exits_with_an_error(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch("sys.argv", ["logger.py", "--once", "--csv", folder]), \
+                mock.patch.object(logger, "load_dotenv"), \
+                mock.patch.dict(os.environ, {"TFNSW_API_KEY": "test"}), \
+                mock.patch.object(logger.time, "sleep"), \
+                mock.patch.object(logger.requests, "get", side_effect=logger.requests.Timeout) as get:
+            with self.assertRaises(SystemExit) as exit_status:
+                logger.main()
+            self.assertTrue(exit_status.exception.code)
+            self.assertEqual(get.call_count, 3)
+            self.assertEqual(os.listdir(folder), [])
+
+    def test_http_error_does_not_write_a_csv(self):
+        response = logger.requests.Response()
+        response.status_code = 503
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(logger.requests, "get", return_value=response):
+            with self.assertRaises(logger.requests.HTTPError):
+                logger.poll(None, "test", False, csv_dir=folder)
+            self.assertEqual(os.listdir(folder), [])
+
+    def test_empty_snapshot_does_not_create_a_header_only_file(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(logger, "parse", return_value=[]):
+            with self.assertRaisesRegex(ValueError, "no train"):
+                logger.poll(None, None, True, csv_dir=folder)
+            self.assertEqual(os.listdir(folder), [])
+
+    def test_feed_distinguishes_missing_delay_from_zero(self):
+        feed = logger.gtfs_realtime_pb2.FeedMessage()
+        feed.ParseFromString(logger.fake_feed())
+        stop = feed.entity[0].trip_update.stop_time_update[0]
+        stop.arrival.ClearField("delay")
+        stop.arrival.time = 123
+        stop.departure.delay = 0
+        self.assertEqual(next(logger.parse(feed.SerializeToString()))[-2:], (None, 0))
+
     def test_parse_keeps_next_stop_only(self):
         rows = list(logger.parse(logger.fake_feed()))
         self.assertEqual([r[1] for r in rows], ["T1", "T4", "T8"])
@@ -39,6 +88,20 @@ def readings(n_slots=40, trips=("t1", "t2"), every=60):
 
 
 class DataIO(unittest.TestCase):
+    def test_interval_count_includes_partial_first_and_last_slots(self):
+        from data_io import interval_count
+        first = pd.Timestamp("2026-12-11 11:59:05+11:00")
+        self.assertEqual(interval_count(first, first), 1)
+        self.assertEqual(interval_count(first, pd.Timestamp("2026-12-12 12:30:13+11:00")), 149)
+        # The clock skips 02:00 in Sydney when daylight saving starts.
+        self.assertEqual(interval_count(pd.Timestamp("2026-10-04 01:55+10:00"),
+                                        pd.Timestamp("2026-10-04 03:05+11:00")), 2)
+
+    def test_later_reading_fills_in_an_unknown_delay(self):
+        frame = readings(n_slots=1, trips=("t1",))
+        frame.loc[0, "arrival_delay"] = None
+        self.assertEqual(tidy(frame, routes=None).delay_min.tolist(), [1.0])
+
     def test_one_reading_per_train_per_slot(self):
         df = tidy(readings(n_slots=3), routes=None)
         self.assertEqual(len(df), 6)  # 2 trains x 3 slots, from 60 polls

@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: "30 16 * * *"
   workflow_dispatch:
+concurrency:
+  group: daily-summary
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -30,5 +33,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add weather.csv summary assets/delays.png assets/weather.png
-          git commit -q -m "Daily summary $(date -u +%Y-%m-%d)" || exit 0
-          git pull -q --rebase origin main && git push -q origin main
+          if git diff --cached --quiet; then
+            echo "The summary has not changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -q -m "Daily summary $(date -u +%Y-%m-%d)"
+          git pull -q --rebase origin main
+          git push -q origin main

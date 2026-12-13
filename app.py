@@ -12,6 +12,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from data_io import interval_count
+
 HERE = Path(__file__).parent
 SEA, SEA_LIGHT, INK, GOLD = "#6e7f84", "#99adb6", "#0f0f12", "#c9a35c"
 
@@ -32,8 +34,12 @@ lh, hourly, meta, model = load()
 first, last = pd.Timestamp(meta["first"]), pd.Timestamp(meta["last"])
 
 st.title("Sydney Trains delays")
-st.write(f"From Transport for NSW's live feed, one reading per train every 10 minutes. "
-         f"{meta['readings']:,} readings between {first:%d %b %H:%M} and {last:%d %b %H:%M}.")
+total_slots = interval_count(first, last)
+st.markdown(f"**{meta['readings']:,} readings** from Transport for NSW. "
+            f"The latest reading was at **{last:%H:%M on %d %b %Y}** Sydney time.")
+st.caption(f"From {first:%H:%M on %d %b %Y}, the feed recorded trains in "
+           f"{meta['slots']:,} of {total_slots:,} ten-minute intervals. "
+           "Each train counts once per interval. Gaps mean we have no readings.")
 
 lines = (lh.groupby(["line", "line_name"]).readings.sum().reset_index()
            .sort_values("readings", ascending=False))
@@ -66,7 +72,8 @@ if hour is not None:
         tooltip=[alt.Tooltip("hour:O"), alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes"),
                  alt.Tooltip("late_5min_pct:Q", format=".0f", title="% 5+ late"), "readings:Q"],
     ).properties(height=220)
-    st.altair_chart(bars, use_container_width=True)
+    st.altair_chart(bars, width="stretch", alt=f"Average delay by hour for {pick} on {day}s. "
+                    f"At {hour:02d}:00 the average delay was {r.avg_delay_min:.1f} minutes.")
 
 st.subheader("Every line")
 overall = (lh.assign(w=lh.avg_delay_min * lh.readings, lw=lh.late_5min_pct * lh.readings)
@@ -76,7 +83,7 @@ overall = pd.DataFrame({
     "5+ min late (%)": (overall.lw / overall.readings).round(1),
     "readings": overall.readings.astype(int),
 }).sort_values("average delay (min)", ascending=False)
-st.dataframe(overall, use_container_width=True)
+st.dataframe(overall, width="stretch", alt="Lines ranked by average delay, with the share at least five minutes late and the number of readings.")
 st.caption("Lines with only a few hundred readings move around a lot from day to day.")
 
 st.subheader("Weather")
@@ -93,7 +100,8 @@ if "rain_mm" in hourly:
     rain = base.mark_bar(color=GOLD).encode(
         y=alt.Y("rain_mm:Q", title="rain, mm", scale=alt.Scale(domain=[0, top]), axis=alt.Axis(format=".0f", tickCount=2))
     ).properties(height=90)
-    st.altair_chart(alt.vconcat(delay.properties(height=200), rain), use_container_width=True)
+    st.altair_chart(alt.vconcat(delay.properties(height=200), rain), width="stretch",
+                    alt="Average train delay and rainfall each hour. Gaps in the delay line mark hours without readings.")
     wet = logged[logged.rain_mm.fillna(0) > 0]
     if len(wet) >= 3:
         dry = logged[logged.rain_mm.fillna(0) == 0]
