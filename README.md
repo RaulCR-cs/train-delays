@@ -55,6 +55,8 @@ data_io.py     merges the laptop and GitHub logs, one reading per train per 10 m
 analyze.py     charts and the summary files the app reads
 model.py       the delay prediction test
 app.py         the Streamlit app
+banner.webp    a small, wide crop of the Blender banner shown at the top of the app
+.streamlit/    the app's colours and fonts
 summary/       small tables the app reads, refreshed every night
 tests/         unit tests, run on every push
 .github/       logging every 10 minutes, the nightly refresh and the tests

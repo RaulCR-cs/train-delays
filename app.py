@@ -15,9 +15,17 @@ import streamlit as st
 from data_io import interval_count
 
 HERE = Path(__file__).parent
-SEA, SEA_LIGHT, INK, GOLD = "#6e7f84", "#99adb6", "#0f0f12", "#c9a35c"
+SEA, SEA_LIGHT, INK, GOLD = "#5f7a85", "#99adb6", "#0f0f12", "#a7802f"
 
 st.set_page_config(page_title="Sydney Trains delays", layout="centered")
+
+
+def styled(chart):
+    """Quiet grid and axes in the page's palette, so the data marks stand out."""
+    return (chart.configure_axis(gridColor="#c9ccc7", domainColor="#4c5157", tickColor="#4c5157",
+                                 labelColor="#4c5157", titleColor="#4c5157", labelFont="Inter",
+                                 titleFont="Inter", titleFontWeight=500)
+                 .configure_view(stroke=None))
 
 
 @st.cache_data(ttl=3600)
@@ -33,6 +41,14 @@ def load():
 lh, hourly, meta, model = load()
 first, last = pd.Timestamp(meta["first"]), pd.Timestamp(meta["last"])
 
+st.caption("Raahul Chatupa's projects: [Casino lab](https://raulcr-cs.github.io/casino-lab/), "
+           "[Drop Desk](https://raulcr-cs.github.io/drop-desk/), "
+           "[Fit Frequency](https://raulcr-cs.github.io/fit-frequency/) and this one.")
+st.image(str(HERE / "banner.webp"), width="stretch",
+         caption="Rendered in Blender from one live check of the feed at 11:59 am on 11 December: "
+                 "403 trains, each as tall as its delay.",
+         alt="A curving row of blocks, one per train, each as tall as its delay. "
+             "The tallest is 23 minutes 41 seconds late, on the T4 line.")
 st.title("Sydney Trains delays")
 total_slots = interval_count(first, last)
 st.markdown(f"**{meta['readings']:,} readings** from Transport for NSW. "
@@ -41,6 +57,7 @@ st.caption(f"From {first:%H:%M on %d %b %Y}, the feed recorded trains in "
            f"{meta['slots']:,} of {total_slots:,} ten-minute intervals. "
            "Each train counts once per interval. Gaps mean we have no readings.")
 
+st.subheader("How late is your train?")
 lines = (lh.groupby(["line", "line_name"]).readings.sum().reset_index()
            .sort_values("readings", ascending=False))
 names = dict(zip(lines.line_name, lines.line))
@@ -59,20 +76,20 @@ hour = st.select_slider("Hour", options=hours, value=start, format_func=lambda h
 if hour is not None:
     r = rows[rows.hour == hour].iloc[0]
     m1, m2, m3 = st.columns(3)
-    m1.metric("Average delay", f"{r.avg_delay_min:.1f} min")
-    m2.metric("5+ minutes late", f"{r.late_5min_pct:.0f}%")
-    m3.metric("Readings", f"{int(r.readings):,}")
+    m1.metric("Average delay", f"{r.avg_delay_min:.1f} min", border=True)
+    m2.metric("5+ minutes late", f"{r.late_5min_pct:.0f}%", border=True)
+    m3.metric("Readings", f"{int(r.readings):,}", border=True)
     if r.readings < 30:
         st.caption("Fewer than 30 readings for this hour, so treat it as a rough guess for now.")
 
-    bars = alt.Chart(rows).mark_bar(cornerRadiusTopLeft=2, cornerRadiusTopRight=2).encode(
+    bars = alt.Chart(rows).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
         x=alt.X("hour:O", title="hour (Sydney time)"),
         y=alt.Y("avg_delay_min:Q", title="average delay, minutes"),
         color=alt.condition(alt.datum.hour == hour, alt.value(INK), alt.value(SEA_LIGHT)),
         tooltip=[alt.Tooltip("hour:O"), alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes"),
                  alt.Tooltip("late_5min_pct:Q", format=".0f", title="% 5+ late"), "readings:Q"],
     ).properties(height=220)
-    st.altair_chart(bars, width="stretch", alt=f"Average delay by hour for {pick} on {day}s. "
+    st.altair_chart(styled(bars), width="stretch", alt=f"Average delay by hour for {pick} on {day}s. "
                     f"At {hour:02d}:00 the average delay was {r.avg_delay_min:.1f} minutes.")
 
 st.subheader("Every line")
@@ -82,7 +99,7 @@ overall = pd.DataFrame({
     "average delay (min)": (overall.w / overall.readings).round(2),
     "5+ min late (%)": (overall.lw / overall.readings).round(1),
     "readings": overall.readings.astype(int),
-}).sort_values("average delay (min)", ascending=False)
+}).sort_values("average delay (min)", ascending=False).rename_axis("line")
 st.dataframe(overall, width="stretch", alt="Lines ranked by average delay, with the share at least five minutes late and the number of readings.")
 st.caption("Lines with only a few hundred readings move around a lot from day to day.")
 
@@ -98,9 +115,9 @@ if "rain_mm" in hourly:
                                  alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes")])
     top = max(float(hourly.rain_mm.max() or 0), 1.0)
     rain = base.mark_bar(color=GOLD).encode(
-        y=alt.Y("rain_mm:Q", title="rain, mm", scale=alt.Scale(domain=[0, top]), axis=alt.Axis(format=".0f", tickCount=2))
+        y=alt.Y("rain_mm:Q", title="rain, mm", scale=alt.Scale(domain=[0, top]), axis=alt.Axis(format=".0f", values=[0, round(top)]))
     ).properties(height=90)
-    st.altair_chart(alt.vconcat(delay.properties(height=200), rain), width="stretch",
+    st.altair_chart(styled(alt.vconcat(delay.properties(height=200), rain)), width="stretch",
                     alt="Average train delay and rainfall each hour. Gaps in the delay line mark hours without readings.")
     wet = logged[logged.rain_mm.fillna(0) > 0]
     if len(wet) >= 3:
