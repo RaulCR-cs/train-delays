@@ -102,9 +102,9 @@ def right_now(key):
     m1, m2, m3 = st.columns(3)
     m1.metric("Trains running", f"{len(now_df):,}", border=True)
     m2.metric("Average delay", f"{avg:.1f} min", border=True,
-              delta=None if u_avg is None else f"{avg - u_avg:+.1f} min vs usual", delta_color="inverse")
+              delta=None if u_avg is None else f"{avg - u_avg:+.1f} min vs usual", delta_color="inverse", delta_arrow="off")
     m3.metric("5+ minutes late", f"{late:.0f}%", border=True,
-              delta=None if u_late is None else f"{late - u_late:+.0f} points vs usual", delta_color="inverse")
+              delta=None if u_late is None else f"{late - u_late:+.0f} points vs usual", delta_color="inverse", delta_arrow="off")
 
     by_line = (now_df.groupby("line").agg(now=("delay_min", "mean"), trains=("delay_min", "size"),
                                           line_name=("line_name", "first")).reset_index())
