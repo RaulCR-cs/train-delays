@@ -1,6 +1,6 @@
-# once a day: refresh the weather, rerun the analysis and the model, and commit the
-# summary the streamlit app reads. 16:30 UTC is 3:30 am sydney time in daylight saving.
-name: daily summary
+# every ~6 hours (the logger starts it) and once a night: refresh the weather, rerun the
+# analysis and the model, and commit the summary the streamlit app reads.
+name: summary
 on:
   schedule:
     - cron: "30 16 * * *"

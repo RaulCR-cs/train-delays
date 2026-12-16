@@ -2,10 +2,11 @@
 
   streamlit run app.py
 
-reads the summary/ folder analyze.py writes (the daily github action refreshes it),
-so the page never calls the transport for NSW API itself.
+the history comes from the summary/ folder analyze.py writes (a github action refreshes it).
+the "right now" part calls the live feed, at most once a minute, if there's a TFNSW_API_KEY.
 """
 import json
+import os
 from pathlib import Path
 
 import altair as alt
@@ -13,6 +14,7 @@ import pandas as pd
 import streamlit as st
 
 from data_io import interval_count
+from live import snapshot
 
 HERE = Path(__file__).parent
 SEA, SEA_LIGHT, INK, GOLD = "#5f7a85", "#99adb6", "#0f0f12", "#a7802f"
@@ -56,6 +58,86 @@ st.markdown(f"**{meta['readings']:,} readings** from Transport for NSW. "
 st.caption(f"From {first:%H:%M on %d %b %Y}, the feed recorded trains in "
            f"{meta['slots']:,} of {total_slots:,} ten-minute intervals. "
            "Gaps just mean nothing got logged then.")
+
+
+
+def api_key():
+    try:
+        if "TFNSW_API_KEY" in st.secrets:
+            return st.secrets["TFNSW_API_KEY"]
+    except Exception:
+        pass
+    from dotenv import load_dotenv
+    load_dotenv(HERE / ".env")
+    return os.environ.get("TFNSW_API_KEY")
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def live_trains(key):
+    return snapshot(key, HERE / "routes.csv"), pd.Timestamp.now(tz="Australia/Sydney")
+
+
+def usual(hour, day_type):
+    """what the logged history says for this hour, over every line"""
+    h = lh[(lh.hour == hour) & (lh.day_type == day_type)]
+    if h.readings.sum() == 0:
+        return None, None
+    w = h.readings.sum()
+    return (h.avg_delay_min * h.readings).sum() / w, (h.late_5min_pct * h.readings).sum() / w
+
+
+@st.fragment(run_every="60s")
+def right_now(key):
+    try:
+        now_df, at = live_trains(key)
+    except Exception:
+        st.warning("Couldn't reach the live feed just now. It tries again in a minute.")
+        return
+    if now_df.empty:
+        st.write("No trains in the feed right now.")
+        return
+    day_type = "weekend" if at.dayofweek >= 5 else "weekday"
+    avg, late = now_df.delay_min.mean(), (now_df.delay_min >= 5).mean() * 100
+    u_avg, u_late = usual(at.hour, day_type)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Trains running", f"{len(now_df):,}", border=True)
+    m2.metric("Average delay", f"{avg:.1f} min", border=True,
+              delta=None if u_avg is None else f"{avg - u_avg:+.1f} min vs usual", delta_color="inverse")
+    m3.metric("5+ minutes late", f"{late:.0f}%", border=True,
+              delta=None if u_late is None else f"{late - u_late:+.0f} pts vs usual", delta_color="inverse")
+
+    by_line = (now_df.groupby("line").agg(now=("delay_min", "mean"), trains=("delay_min", "size"),
+                                          line_name=("line_name", "first")).reset_index())
+    by_line = by_line[by_line.trains >= 3]
+    ref = lh[(lh.hour == at.hour) & (lh.day_type == day_type)].assign(w=lambda d: d.avg_delay_min * d.readings)
+    ref = ref.groupby("line")[["w", "readings"]].sum()
+    ref = (ref.w / ref.readings)[ref.readings >= 30].rename("usual")  # too few readings is just noise
+    by_line = by_line.merge(ref, left_on="line", right_index=True, how="left")
+    if not by_line.empty:
+        order = by_line.sort_values("now", ascending=False).line.tolist()
+        y = alt.Y("line:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False))
+        bars = alt.Chart(by_line).mark_bar(color=SEA, cornerRadiusTopRight=4, cornerRadiusBottomRight=4).encode(
+            x=alt.X("now:Q", title="average delay, minutes"), y=y,
+            tooltip=["line_name:N", alt.Tooltip("now:Q", format=".1f", title="now, min"),
+                     alt.Tooltip("usual:Q", format=".1f", title="usual, min"), "trains:Q"])
+        ticks = alt.Chart(by_line.dropna(subset=["usual"])).mark_tick(color=INK, thickness=2, size=14).encode(
+            x="usual:Q", y=y)
+        st.altair_chart(styled((bars + ticks).properties(height=alt.Step(26))), width="stretch",
+                        alt="Average delay on each line right now, with a black tick for the usual delay at this hour.")
+        st.caption(f"Bars are right now, black ticks are a usual {day_type} at {at.hour:02d}:00. "
+                   "Only lines with at least 3 trains running, and ticks only where there's enough history.")
+    worst = now_df.nlargest(5, "delay_min")
+    worst = worst[worst.delay_min >= 1]
+    if not worst.empty:
+        st.markdown("**Running latest:** " + ", ".join(
+            f"{r.line} {r.delay_min:.0f} min" for r in worst.itertuples()))
+    st.caption(f"Live from Transport for NSW at {at:%H:%M:%S}. Updates every minute.")
+
+
+key = api_key()
+if key:
+    st.subheader("Right now")
+    right_now(key)
 
 st.subheader("How late is your train?")
 lines = (lh.groupby(["line", "line_name"]).readings.sum().reset_index()

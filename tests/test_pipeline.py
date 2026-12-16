@@ -6,6 +6,7 @@ from unittest import mock
 
 import pandas as pd
 
+import live
 import logger
 import weather
 from data_io import tidy
@@ -78,12 +79,12 @@ class Logger(unittest.TestCase):
             db.close()
 
 
-def readings(n_slots=40, trips=("t1", "t2"), every=60):
+def readings(n_slots=40, trips=("t1", "t2"), every=60, wobble=False):
     rows = []
     start = 1797000000
     for k in range(n_slots * 600 // every):
         for i, trip in enumerate(trips):
-            rows.append((start + k * every, trip, "T1" if i == 0 else "T4", "s", 1, 60 * (i + 1), None))
+            rows.append((start + k * every, trip, "T1" if i == 0 else "T4", "s", 1, 60 * (i + 1) + (k % 7 * 10 if wobble else 0), None))
     return pd.DataFrame(rows, columns=logger.HEADER)
 
 
@@ -125,7 +126,7 @@ class Weather(unittest.TestCase):
 
 class Model(unittest.TestCase):
     def test_runs_and_scores(self):
-        df = build(tidy(readings(n_slots=60, trips=("a", "b", "c")), routes=None), pd.DataFrame())
+        df = build(tidy(readings(n_slots=60, trips=("a", "b", "c"), wobble=True), routes=None), pd.DataFrame())
         r = evaluate(df)
         self.assertGreater(r["test_rows"], 0)
         self.assertGreaterEqual(r["baseline_mae"], 0)
@@ -133,3 +134,30 @@ class Model(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Live(unittest.TestCase):
+    def test_one_row_per_train_with_its_delay(self):
+        df = live.trains(logger.fake_feed(), routes="missing.csv")
+        self.assertEqual(len(df), df.trip_id.nunique())
+        self.assertFalse(df.delay_min.isna().any())
+        self.assertEqual(list(df.columns), ["trip_id", "line", "line_name", "delay_min"])
+
+    def test_trains_that_stopped_updating_are_left_out(self):
+        feed = logger.gtfs_realtime_pb2.FeedMessage(); feed.ParseFromString(logger.fake_feed())
+        trips = [e.trip_update for e in feed.entity if e.HasField("trip_update")]
+        trips[0].timestamp = feed.header.timestamp - 3600
+        for tu in trips[1:]:
+            tu.timestamp = feed.header.timestamp
+        df = live.trains(feed.SerializeToString(), routes="missing.csv")
+        self.assertNotIn(trips[0].trip.trip_id, set(df.trip_id))
+        self.assertEqual(len(df), len(trips) - 1)
+
+
+class Ghosts(unittest.TestCase):
+    def test_a_trip_frozen_at_one_stop_and_delay_is_dropped(self):
+        rows = [(t, "ghost", "R", "S1", 0, 2716, None) for t in range(0, 4 * 3600, 600)]
+        rows += [(t, "real", "R", "S1", 0, 120 + t // 60, None) for t in range(0, 4 * 3600, 600)]
+        df = tidy(pd.DataFrame(rows, columns=["polled_at", "trip_id", "route_id", "stop_id", "stop_seq",
+                                              "arrival_delay", "departure_delay"]), routes=None)
+        self.assertEqual(set(df.trip_id), {"real"})

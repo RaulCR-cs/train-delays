@@ -1,20 +1,21 @@
-# polls the live feed every 10 min and appends to a daily CSV on the "data" branch,
-# so logging keeps going when my laptop's off. github runs scheduled jobs late or
-# drops them when it's busy, worst on the hour, so this runs at 3, 13, 23 and so on.
+# logs delays with my laptop off. github skips most short scheduled runs, so each run
+# polls every 10 min for just under 6 hours, saves to the "data" branch, then starts the
+# next run itself. the hourly schedule only restarts it if that chain ever breaks.
 name: log delays
 on:
   schedule:
-    - cron: "3-59/10 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 concurrency:
   group: log-delays
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: write
 jobs:
   poll:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -25,7 +26,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install requests==2.32.5 gtfs-realtime-bindings==3.0.0 python-dotenv==1.1.0
-      - name: Poll once
+      - name: Poll every 10 minutes
         env:
           TFNSW_API_KEY: ${{ secrets.TFNSW_API_KEY }}
         run: |
@@ -33,14 +34,26 @@ jobs:
             echo "::error::Set the TFNSW_API_KEY repository secret before logging delays."
             exit 1
           fi
-          python logger.py --once --csv store/data
-      - name: Save
-        working-directory: store
+          git -C store config user.name "github-actions[bot]"
+          git -C store config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          end=$((SECONDS + 340 * 60))
+          polls=0
+          while [ $SECONDS -lt $end ]; do
+            if python logger.py --once --csv store/data; then
+              polls=$((polls + 1))
+              git -C store add data
+              git -C store commit -q -m "Poll $(date -u +%Y-%m-%dT%H:%MZ)" || true
+              git -C store pull -q --rebase origin data && git -C store push -q origin data || echo "::warning::Push failed, it goes out with the next poll."
+            else
+              echo "::warning::Poll failed at $(date -u +%H:%M) UTC."
+            fi
+            sleep $((600 - $(date +%s) % 600))
+          done
+          echo "Logged $polls polls this run." >> "$GITHUB_STEP_SUMMARY"
+      - name: Start the next run and refresh the summary
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
-          git commit -q -m "Poll $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull -q --rebase origin data
-          git push -q origin data
-          echo "Saved a snapshot at $(date -u +%H:%M) UTC on the data branch." >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run log.yml --ref main
+          gh workflow run daily.yml --ref main
