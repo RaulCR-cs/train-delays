@@ -104,7 +104,7 @@ def right_now(key):
     m2.metric("Average delay", f"{avg:.1f} min", border=True,
               delta=None if u_avg is None else f"{avg - u_avg:+.1f} min vs usual", delta_color="inverse")
     m3.metric("5+ minutes late", f"{late:.0f}%", border=True,
-              delta=None if u_late is None else f"{late - u_late:+.0f} pts vs usual", delta_color="inverse")
+              delta=None if u_late is None else f"{late - u_late:+.0f} points vs usual", delta_color="inverse")
 
     by_line = (now_df.groupby("line").agg(now=("delay_min", "mean"), trains=("delay_min", "size"),
                                           line_name=("line_name", "first")).reset_index())
@@ -123,9 +123,9 @@ def right_now(key):
         ticks = alt.Chart(by_line.dropna(subset=["usual"])).mark_tick(color=INK, thickness=2, size=14).encode(
             x="usual:Q", y=y)
         st.altair_chart(styled((bars + ticks).properties(height=alt.Step(26))), width="stretch",
-                        alt="Average delay on each line right now, with a black tick for the usual delay at this hour.")
-        st.caption(f"Bars are right now, black ticks are a usual {day_type} at {at.hour:02d}:00. "
-                   "Only lines with at least 3 trains running, and ticks only where there's enough history.")
+                        alt="Average delay on each line right now, with a black tick for a normal day at this hour.")
+        st.caption(f"Bars show now. Black ticks show a normal {day_type} at {at.hour:02d}:00. "
+                   "Lines with fewer than 3 trains running are left out, and so are ticks without much history.")
     worst = now_df.nlargest(5, "delay_min")
     worst = worst[worst.delay_min >= 1]
     if not worst.empty:
