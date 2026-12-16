@@ -1,15 +1,15 @@
-# Bone and sea, the same look as the other project pages
+# Light burgundy, the same look as the other project pages
 [theme]
 base = "light"
-primaryColor = "#5f7a85"
-backgroundColor = "#e0e2de"
-secondaryBackgroundColor = "#d6d9d4"
-textColor = "#0f0f12"
-linkColor = "#0f0f12"
-borderColor = "#c9ccc7"
+primaryColor = "#a3324f"
+backgroundColor = "#efdfe3"
+secondaryBackgroundColor = "#e3ccd2"
+textColor = "#240a13"
+linkColor = "#240a13"
+borderColor = "#d4b6be"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
 headingFont = "'Instrument Serif':https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap"
 headingFontWeights = [400, 400, 400, 600, 600, 600]
 baseRadius = "6px"
-chartCategoricalColors = ["#5f7a85", "#a7802f", "#0f0f12"]
-dataframeBorderColor = "#c9ccc7"
+chartCategoricalColors = ["#a3324f", "#a07820", "#240a13"]
+dataframeBorderColor = "#d4b6be"

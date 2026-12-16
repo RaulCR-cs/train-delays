@@ -18,7 +18,7 @@ from matplotlib.colors import LinearSegmentedColormap
 import weather
 from data_io import load_readings
 
-BONE, INK, SEA, SEA_LIGHT, GOLD = "#e0e2de", "#0f0f12", "#6e7f84", "#99adb6", "#c9a35c"
+BG, INK, WINE, WINE_LIGHT, GOLD = "#efdfe3", "#240a13", "#a3324f", "#d66a89", "#a07820"
 
 
 def stats(g):
@@ -52,7 +52,7 @@ def rain_split(h: pd.DataFrame):
 def heatmap(df, summary, slots):
     grid = (df.pivot_table(index="line", columns="hour", values="delay_min", aggfunc="mean")
               .reindex(index=summary.index, columns=range(24)))
-    cmap = LinearSegmentedColormap.from_list("bone_sea", [BONE, SEA_LIGHT, SEA, INK])
+    cmap = LinearSegmentedColormap.from_list("rose_wine", [BG, WINE_LIGHT, WINE, INK])
     cmap.set_bad("#ffffff")
     fig, ax = plt.subplots(figsize=(11, 0.38 * len(grid) + 1.6))
     im = ax.imshow(grid.values, aspect="auto", cmap=cmap, vmin=0)
@@ -69,7 +69,7 @@ def heatmap(df, summary, slots):
 def weather_chart(h):
     # two panels sharing the time axis so delay and rain each keep their own scale
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(11, 4.6), sharex=True, gridspec_kw={"height_ratios": [3, 1]})
-    a1.plot(h.hour_start, h.avg_delay_min, color=SEA, lw=2)
+    a1.plot(h.hour_start, h.avg_delay_min, color=WINE, lw=2)
     a1.set_ylabel("average delay, min")
     a1.set_title("Average delay each hour (top) and rain in that hour (bottom)", fontsize=11)
     if "rain_mm" in h:

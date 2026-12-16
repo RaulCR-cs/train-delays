@@ -17,15 +17,15 @@ from data_io import interval_count
 from live import snapshot
 
 HERE = Path(__file__).parent
-SEA, SEA_LIGHT, INK, GOLD = "#5f7a85", "#99adb6", "#0f0f12", "#a7802f"
+WINE, WINE_LIGHT, INK, GOLD = "#a3324f", "#d66a89", "#240a13", "#a07820"
 
 st.set_page_config(page_title="Sydney Trains delays", layout="centered")
 
 
 def styled(chart):
     """grid and axes in the page's colours"""
-    return (chart.configure_axis(gridColor="#c9ccc7", domainColor="#4c5157", tickColor="#4c5157",
-                                 labelColor="#4c5157", titleColor="#4c5157", labelFont="Inter",
+    return (chart.configure_axis(gridColor="#d4b6be", domainColor="#5e2d3a", tickColor="#5e2d3a",
+                                 labelColor="#5e2d3a", titleColor="#5e2d3a", labelFont="Inter",
                                  titleFont="Inter", titleFontWeight=500)
                  .configure_view(stroke=None))
 
@@ -116,7 +116,7 @@ def right_now(key):
     if not by_line.empty:
         order = by_line.sort_values("now", ascending=False).line.tolist()
         y = alt.Y("line:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False))
-        bars = alt.Chart(by_line).mark_bar(color=SEA, cornerRadiusTopRight=4, cornerRadiusBottomRight=4).encode(
+        bars = alt.Chart(by_line).mark_bar(color=WINE, cornerRadiusTopRight=4, cornerRadiusBottomRight=4).encode(
             x=alt.X("now:Q", title="average delay, minutes"), y=y,
             tooltip=["line_name:N", alt.Tooltip("now:Q", format=".1f", title="now, min"),
                      alt.Tooltip("usual:Q", format=".1f", title="usual, min"), "trains:Q"])
@@ -167,7 +167,7 @@ if hour is not None:
     bars = alt.Chart(rows).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
         x=alt.X("hour:O", title="hour (Sydney time)"),
         y=alt.Y("avg_delay_min:Q", title="average delay, minutes"),
-        color=alt.condition(alt.datum.hour == hour, alt.value(INK), alt.value(SEA_LIGHT)),
+        color=alt.condition(alt.datum.hour == hour, alt.value(INK), alt.value(WINE_LIGHT)),
         tooltip=[alt.Tooltip("hour:O"), alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes"),
                  alt.Tooltip("late_5min_pct:Q", format=".0f", title="% 5+ late"), "readings:Q"],
     ).properties(height=220)
@@ -191,7 +191,7 @@ if "rain_mm" in hourly:
     hourly["run"] = hourly.avg_delay_min.isna().cumsum()
     logged = hourly[hourly.avg_delay_min.notna()]
     base = alt.Chart(hourly).encode(x=alt.X("hour_start:T", title=None))
-    delay = alt.Chart(logged).mark_line(color=SEA, strokeWidth=2, point=alt.OverlayMarkDef(color=SEA, size=18)).encode(
+    delay = alt.Chart(logged).mark_line(color=WINE, strokeWidth=2, point=alt.OverlayMarkDef(color=WINE, size=18)).encode(
         x=alt.X("hour_start:T", title=None), y=alt.Y("avg_delay_min:Q", title="average delay, min"),
         detail="run:N", tooltip=[alt.Tooltip("hour_start:T", format="%d %b %H:00"),
                                  alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes")])
