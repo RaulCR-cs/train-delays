@@ -21,7 +21,7 @@ st.set_page_config(page_title="Sydney Trains delays", layout="centered")
 
 
 def styled(chart):
-    """quiet grid and axes in the page's colours so the data stands out"""
+    """grid and axes in the page's colours"""
     return (chart.configure_axis(gridColor="#c9ccc7", domainColor="#4c5157", tickColor="#4c5157",
                                  labelColor="#4c5157", titleColor="#4c5157", labelFont="Inter",
                                  titleFont="Inter", titleFontWeight=500)
