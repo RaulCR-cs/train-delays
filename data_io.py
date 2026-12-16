@@ -1,8 +1,7 @@
-"""Load every delay reading I have, from the local database and the GitHub Action's CSVs.
+"""load every delay reading i have, from the local db and the github action's CSVs.
 
-The laptop logger polls every minute and the Action every 10 minutes, so a train seen by
-the laptop would count ten times as often. To weigh both the same, each train keeps one
-reading per 10 minute slot.
+the laptop logger polls every minute and the action every 10, so a train the laptop saw would
+count ten times as much. to weigh them the same each train keeps one reading per 10 min slot.
 """
 import glob
 import os
@@ -15,7 +14,7 @@ SLOT = 600  # seconds
 
 
 def interval_count(first, last):
-    """Count ten-minute slots touched by the observations, including both ends."""
+    """count the 10 min slots the observations touch, both ends included"""
     return int(last.timestamp()) // SLOT - int(first.timestamp()) // SLOT + 1
 
 

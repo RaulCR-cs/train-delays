@@ -1,11 +1,11 @@
-"""Average delay by line and hour, and how it lines up with the weather.
+"""average delay by line and hour, and how it lines up with the weather
 
   python analyze.py
 
-Reads delays.db and the Action's CSVs (data_io.py), plus weather.csv (weather.py). Writes:
+reads delays.db and the action's CSVs (data_io.py), plus weather.csv (weather.py). writes:
   out/delays.png         line by hour heatmap
   out/weather.png        each hour's average delay, with that hour's rain along the bottom
-  summary/line_hour.csv  what the Streamlit app shows
+  summary/line_hour.csv  what the streamlit app shows
   summary/hourly.csv     one row per clock hour: readings, delay, rain, temperature
 """
 import json
@@ -33,7 +33,7 @@ def line_hour(df: pd.DataFrame) -> pd.DataFrame:
 
 def hourly(df: pd.DataFrame, wx: pd.DataFrame) -> pd.DataFrame:
     h = stats(df.assign(hour_start=df.time.dt.floor("h")).groupby("hour_start")).reset_index()
-    # every clock hour gets a row, so charts show gaps where the logger wasn't running
+    # every clock hour gets a row so the charts show gaps where the logger wasn't running
     full = pd.date_range(h.hour_start.min(), h.hour_start.max(), freq="h")
     h = h.set_index("hour_start").reindex(full).rename_axis("hour_start").reset_index()
     if len(wx):
@@ -67,7 +67,7 @@ def heatmap(df, summary, slots):
 
 
 def weather_chart(h):
-    # two panels sharing the time axis, so delay and rain each keep their own honest scale
+    # two panels sharing the time axis so delay and rain each keep their own scale
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(11, 4.6), sharex=True, gridspec_kw={"height_ratios": [3, 1]})
     a1.plot(h.hour_start, h.avg_delay_min, color=SEA, lw=2)
     a1.set_ylabel("average delay, min")

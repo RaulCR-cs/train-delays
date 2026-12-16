@@ -1,12 +1,12 @@
-"""Turn the feed's route codes (APS_1a, ESI...) into line names (T8 Airport & South Line...).
+"""turn the feed's route codes (APS_1a, ESI...) into line names (T8 Airport & South Line...)
 
-Downloads the Sydney Trains timetable (GTFS static, about 15 MB) with your TfNSW key into
-gtfs/, then writes routes.csv: route_id, line, line_name. analyze.py reads routes.csv.
+downloads the sydney trains timetable (GTFS static, about 15 MB) with your TfNSW key into gtfs/,
+then writes routes.csv: route_id, line, line_name. analyze.py reads routes.csv.
 
   python routes.py           # download the timetable and write routes.csv
-  python routes.py --local   # reuse gtfs/sydneytrains.zip if you already have it
+  python routes.py --local   # reuse gtfs/sydneytrains.zip if you've already got it
 
-Timetable data: Transport for NSW, CC BY 4.0.
+timetable data: transport for NSW, CC BY 4.0
 """
 import argparse, csv, io, os, zipfile
 import requests

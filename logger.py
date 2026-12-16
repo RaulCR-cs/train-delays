@@ -1,17 +1,16 @@
-"""Log Sydney Trains delays from Transport for NSW's realtime feed into SQLite.
+"""log sydney trains delays from the transport for NSW realtime feed into SQLite.
 
-Setup: get a free API key at opendata.transport.nsw.gov.au, copy .env.example to .env, paste the key.
+setup: free API key at opendata.transport.nsw.gov.au, copy .env.example to .env, paste the key in.
 
   python logger.py --once        # one snapshot
   python logger.py               # every 60 seconds until you stop it (Ctrl+C)
-  python logger.py --every 30    # pick your own gap in seconds
+  python logger.py --every 30    # your own gap in seconds
   python logger.py --all-stops   # also save the feed's guesses for every later stop
   python logger.py --demo        # no key: logs a fake feed to test the pipeline
-  python logger.py --once --csv store/data   # what the GitHub Action runs: one poll, appended to a daily CSV
+  python logger.py --once --csv store/data   # what the github action runs: one poll, added to a daily CSV
 
-By default each poll saves one row per train: its next stop, which carries how late
-it is right now. The later stops are only the feed's predictions and would make the
-database about 11 times bigger.
+by default each poll saves one row per train, its next stop, which has how late it is right now.
+the later stops are just predictions and would make the db about 11 times bigger.
 """
 import argparse, csv, os, sqlite3, time
 from datetime import datetime
@@ -52,7 +51,7 @@ def parse(raw, all_stops=False):
 HEADER = ["polled_at", "trip_id", "route_id", "stop_id", "stop_seq", "arrival_delay", "departure_delay"]
 
 def save_csv(rows, folder, now):
-    """Append to one CSV per Sydney day, e.g. store/data/2026-12-12.csv."""
+    """append to one CSV per sydney day, e.g. store/data/2026-12-12.csv"""
     os.makedirs(folder, exist_ok=True)
     day = datetime.fromtimestamp(now, ZoneInfo("Australia/Sydney")).strftime("%Y-%m-%d")
     path = os.path.join(folder, f"{day}.csv"); new = not os.path.exists(path)
@@ -63,7 +62,7 @@ def save_csv(rows, folder, now):
     return path
 
 def fetch_feed(key, attempts):
-    """Retry temporary network failures before writing any rows."""
+    """retry flaky network failures before writing any rows"""
     for attempt in range(1, attempts + 1):
         try:
             response = requests.get(URL, headers={"Authorization": f"apikey {key}"}, timeout=30)

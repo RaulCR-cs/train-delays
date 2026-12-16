@@ -1,9 +1,9 @@
-"""Hourly Sydney weather from Open-Meteo (free, no key), saved to weather.csv.
+"""hourly sydney weather from open-meteo (free, no key), saved to weather.csv
 
   python weather.py            # fills in every hour from the first reading to now
 
-Open-Meteo's forecast endpoint also returns the last few days, so running this at least
-once a week keeps weather.csv complete. Observatory Hill is the point used.
+open-meteo's forecast endpoint also gives the last few days, so running this at least once a
+week keeps weather.csv complete. uses observatory hill.
 """
 import os
 
@@ -34,7 +34,7 @@ def from_response(body: dict) -> pd.DataFrame:
 
 
 def merge(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
-    """New rows win over old ones for the same hour (forecast hours get replaced by measured ones)."""
+    """new rows win over old ones for the same hour (forecast hours get swapped for measured ones)"""
     both = pd.concat([old, new], ignore_index=True)
     return both.drop_duplicates("hour_start", keep="last").sort_values("hour_start").reset_index(drop=True)
 

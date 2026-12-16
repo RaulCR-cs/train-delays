@@ -1,16 +1,16 @@
-"""Can line, time and weather predict how late a train is?
+"""can line, time and weather predict how late a train is?
 
   python model.py
 
-Each row is one train in one 10 minute slot. The last quarter of the time range is held
-back as the test set, so the model is always predicting hours it hasn't seen.
+each row is one train in one 10 min slot. the last quarter of the time range is held back as
+the test set, so the model is always predicting hours it hasn't seen.
 
-Two guesses are compared on that test set:
+two guesses on that test set:
   baseline  the line's average delay in the training data
   model     gradient boosted trees on line, hour, day of week, rain, temperature and wind
 
-The score is mean absolute error in minutes. A model that can't beat the baseline isn't
-learning anything useful yet, and with only a few days of data that's the likely result.
+scored on mean absolute error in minutes. if it can't beat the baseline it isn't learning
+anything useful yet, and with only a few days of data i'd expect that.
 """
 import json
 import os

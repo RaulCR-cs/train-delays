@@ -93,7 +93,7 @@ class DataIO(unittest.TestCase):
         first = pd.Timestamp("2026-12-11 11:59:05+11:00")
         self.assertEqual(interval_count(first, first), 1)
         self.assertEqual(interval_count(first, pd.Timestamp("2026-12-12 12:30:13+11:00")), 149)
-        # The clock skips 02:00 in Sydney when daylight saving starts.
+        # the clock skips 02:00 in sydney when daylight saving starts
         self.assertEqual(interval_count(pd.Timestamp("2026-10-04 01:55+10:00"),
                                         pd.Timestamp("2026-10-04 03:05+11:00")), 2)
 

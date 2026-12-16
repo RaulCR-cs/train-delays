@@ -1,9 +1,9 @@
-"""How late does my train usually run? A small Streamlit page over the logged delays.
+"""how late does my train usually run? small streamlit page over the logged delays
 
   streamlit run app.py
 
-It reads the summary/ folder that analyze.py writes (the daily GitHub Action refreshes it),
-so the page itself never calls the Transport for NSW API.
+reads the summary/ folder analyze.py writes (the daily github action refreshes it),
+so the page never calls the transport for NSW API itself.
 """
 import json
 from pathlib import Path
@@ -21,7 +21,7 @@ st.set_page_config(page_title="Sydney Trains delays", layout="centered")
 
 
 def styled(chart):
-    """Quiet grid and axes in the page's palette, so the data marks stand out."""
+    """quiet grid and axes in the page's colours so the data stands out"""
     return (chart.configure_axis(gridColor="#c9ccc7", domainColor="#4c5157", tickColor="#4c5157",
                                  labelColor="#4c5157", titleColor="#4c5157", labelFont="Inter",
                                  titleFont="Inter", titleFontWeight=500)
@@ -105,7 +105,7 @@ st.caption("Lines with only a few hundred readings move around a lot from day to
 
 st.subheader("Weather")
 if "rain_mm" in hourly:
-    # a new run starts after every hour with no readings, so the line breaks there instead of bridging it
+    # a new run starts after every hour with no readings, so the line breaks there instead of joining across
     hourly["run"] = hourly.avg_delay_min.isna().cumsum()
     logged = hourly[hourly.avg_delay_min.notna()]
     base = alt.Chart(hourly).encode(x=alt.X("hour_start:T", title=None))
