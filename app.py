@@ -55,7 +55,7 @@ st.markdown(f"**{meta['readings']:,} readings** from Transport for NSW. "
             f"The latest reading was at **{last:%H:%M on %d %b %Y}** Sydney time.")
 st.caption(f"From {first:%H:%M on %d %b %Y}, the feed recorded trains in "
            f"{meta['slots']:,} of {total_slots:,} ten-minute intervals. "
-           "Each train counts once per interval. Gaps mean we have no readings.")
+           "Gaps just mean nothing got logged then.")
 
 st.subheader("How late is your train?")
 lines = (lh.groupby(["line", "line_name"]).readings.sum().reset_index()
@@ -131,7 +131,7 @@ else:
 
 if model:
     st.subheader("Prediction test")
-    st.write(f"Held back {model['test_rows']:,} readings and predicted them two ways. "
+    st.write(f"Tried predicting the last {model['test_rows']:,} readings. "
              f"Guessing each line's average delay was off by {model['baseline_mae']:.2f} min on average. "
              f"The model (line, hour, day, rain, temperature, wind) was off by {model['model_mae']:.2f} min.")
 

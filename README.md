@@ -14,11 +14,11 @@ First 13 hours (Friday night and Saturday morning, 15,867 readings): among the S
 
 ## How it works
 
-1. `logger.py` reads the GTFS realtime feed and saves each train's next stop and delay. My laptop checks every minute. A GitHub Action aims to check every ten minutes and appends readings to a daily CSV on the [data branch](https://github.com/RaulCR-cs/train-delays/tree/data). It retries temporary network failures twice. A failed request or an empty feed marks the run as failed.
+1. `logger.py` reads the live feed and saves how late each train is. My laptop checks every minute, and a GitHub Action checks every ten minutes and saves to the [data branch](https://github.com/RaulCR-cs/train-delays/tree/data).
 2. `data_io.py` merges both sources and keeps one reading per train per 10 minutes, so the laptop's extra polls don't count ten times.
 3. `weather.py` pulls hourly rain, temperature and wind for Sydney from Open-Meteo (free, no key).
 4. `analyze.py` makes the chart above, compares rainy hours with dry ones, and writes the summary files the app reads.
-5. `model.py` holds back the latest quarter of the data and predicts it two ways: each line's average delay, and gradient boosted trees on line, hour, day of week and weather. On the first 13 hours the model was off by 1.05 minutes on average and the line average by 1.07, only 2% better, so it isn't learning much yet. It needs weekdays and some rain.
+5. `model.py` tries to predict delays from the line, time and weather, and compares that with just guessing each line's average. On the first 13 hours it was off by 1.05 minutes against 1.07 for the guess, so it isn't learning much yet. It needs weekdays and some rain.
 6. A second Action runs the weather, analysis and model every night and commits the results.
 
 ![Delay and rain by hour](assets/weather.png)
@@ -33,7 +33,7 @@ python logger.py --demo     # test without a key
 streamlit run app.py        # the app, from the committed summary files
 ```
 
-The [app](https://sydney-train-delays.streamlit.app) shows the latest reading in the nightly summary and how many ten-minute intervals had data. An interval counts if at least one train had a recorded delay. A gap tells you nothing about whether trains ran on time.
+The [app](https://sydney-train-delays.streamlit.app) shows the latest numbers from the nightly summary. Gaps in the chart just mean nothing got logged then, not that trains were on time.
 
 With real data:
 1. Sign up at opendata.transport.nsw.gov.au and create an app to get a free API key.
@@ -42,7 +42,7 @@ With real data:
 4. Run `python logger.py` and leave it running.
 5. Then `python weather.py`, `python analyze.py` and `python model.py`.
 
-For the GitHub Action, add the key as a repository secret called `TFNSW_API_KEY`. GitHub's schedule is best effort, so its polls can come late or not at all when Actions is busy. The laptop logger fills those gaps while it's running, and `data_io.py` keeps only one reading per train per 10 minutes, so the two sources never count twice.
+For the GitHub Action, add the key as a repo secret called `TFNSW_API_KEY`. GitHub sometimes runs it late or skips it, and the laptop logger fills those gaps.
 
 Out of service runs (trains running empty) are left out. Tests: `python -m unittest discover -s tests -t .`
 
@@ -55,7 +55,7 @@ data_io.py     merges the laptop and GitHub logs, one reading per train per 10 m
 analyze.py     charts and the summary files the app reads
 model.py       the delay prediction test
 app.py         the Streamlit app
-banner.webp    a small, wide crop of the Blender banner shown at the top of the app
+banner.webp    a small crop of the banner for the app
 .streamlit/    the app's colours and fonts
 summary/       small tables the app reads, refreshed every night
 tests/         unit tests, run on every push
