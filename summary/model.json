@@ -1,9 +1,9 @@
 {
- "train_rows": 155758,
- "test_rows": 52007,
- "test_from": "2026-12-16 04:30:00+11:00",
- "test_to": "2026-12-17 10:00:03+11:00",
- "baseline_mae": 1.447,
- "model_mae": 1.171,
- "model_vs_baseline_pct": 19.1
+ "train_rows": 161598,
+ "test_rows": 54013,
+ "test_from": "2026-12-16 07:00:09+11:00",
+ "test_to": "2026-12-17 15:10:02+11:00",
+ "baseline_mae": 1.452,
+ "model_mae": 1.363,
+ "model_vs_baseline_pct": 6.1
 }
