@@ -33,15 +33,20 @@ def load_readings(db="delays.db", csv_dir="store/data", routes="routes.csv") -> 
 
 def tidy(df: pd.DataFrame, routes="routes.csv") -> pd.DataFrame:
     df = df.copy()
+    # files with only number ids load as ints and the rest as text, and 214074 != "214074"
+    df["stop_id"] = df.stop_id.astype(str)
     df["slot"] = df.polled_at // SLOT
     df["delay_min"] = df.arrival_delay.where(df.arrival_delay.notna(), pd.to_numeric(df.departure_delay)) / 60
     df = df[df.delay_min.notna()]
-    df = df.sort_values("polled_at").drop_duplicates(["trip_id", "slot"])
+    # the feed sometimes lists a train twice at the same moment, so sort on enough columns to
+    # always keep the same one
+    order = ["polled_at", "trip_id", "stop_seq", "stop_id", "delay_min"]
+    df = df.sort_values(order).drop_duplicates(["trip_id", "slot"])
     df = df.sort_values(["trip_id", "polled_at"])
     prev = df.groupby("trip_id")[["stop_id", "delay_min", "polled_at"]].shift()
     moved = (df.stop_id != prev.stop_id) | (df.delay_min.round(2) != prev.delay_min.round(2)) | (df.polled_at - prev.polled_at > 3600)
     same = df.groupby(moved.cumsum()).polled_at.transform(lambda t: t.max() - t.min())
-    df = df[(same <= FROZEN) | (df.delay_min.abs() < 1)].sort_values("polled_at")
+    df = df[(same <= FROZEN) | (df.delay_min.abs() < 1)].sort_values(["polled_at", "trip_id"])
     if routes and os.path.exists(routes):
         df = df.merge(pd.read_csv(routes), on="route_id", how="left")
         df = df[df.line.notna()]  # out of service runs have no line

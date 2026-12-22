@@ -4,6 +4,10 @@
 
 open-meteo's forecast endpoint also gives the last few days, so running this at least once a
 week keeps weather.csv complete. uses observatory hill.
+
+open-meteo stamps rain with the end of the hour it fell in: 11:00 means 10:00 to 11:00. so the
+rain moves back an hour here, and hour_start 10:00 holds the rain from 10:00 to 11:00.
+temperature and wind are readings at the stamped time, so they stay.
 """
 import os
 
@@ -28,6 +32,7 @@ def from_response(body: dict) -> pd.DataFrame:
     h = body["hourly"]
     df = pd.DataFrame({"hour_start": h["time"], **{f: h[f] for f in FIELDS}})
     df = df.rename(columns={"precipitation": "rain_mm", "temperature_2m": "temp_c", "wind_speed_10m": "wind_kmh"})
+    df["rain_mm"] = df.rain_mm.shift(-1)
     df["hour_start"] = pd.to_datetime(df.hour_start).dt.tz_localize("Australia/Sydney", ambiguous="NaT",
                                                                     nonexistent="NaT")
     return df.dropna(subset=["hour_start"])
@@ -50,7 +55,7 @@ def load(path=OUT) -> pd.DataFrame:
 def main():
     now = pd.Timestamp.now(tz="Australia/Sydney").floor("h")
     df = merge(load(), fetch())
-    df = df[df.hour_start <= now]  # keep measured hours only
+    df = df[df.hour_start < now]  # finished hours only, the rest is still a forecast
     df.to_csv(OUT, index=False)
     print(f"weather.csv: {len(df)} hours, {df.hour_start.min()} to {df.hour_start.max()}, "
           f"{(df.rain_mm > 0).sum()} with rain")

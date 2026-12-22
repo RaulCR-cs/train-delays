@@ -24,6 +24,7 @@ BG, INK, WINE, WINE_LIGHT, GOLD = "#efdfe3", "#240a13", "#a3324f", "#d66a89", "#
 def stats(g):
     return g.agg(readings=("delay_min", "size"),
                  avg_delay_min=("delay_min", "mean"),
+                 median_delay_min=("delay_min", "median"),
                  late_5min_pct=("delay_min", lambda s: (s >= 5).mean() * 100))
 
 
@@ -45,8 +46,7 @@ def rain_split(h: pd.DataFrame):
     h = h[h.avg_delay_min.notna()]
     if "rain_mm" not in h:
         return h.iloc[0:0], h
-    wet = h.rain_mm.fillna(0) > 0
-    return h[wet], h[~wet]
+    return h[h.rain_mm > 0], h[h.rain_mm == 0]  # hours with no rain reading count as neither
 
 
 def heatmap(df, summary, slots):
@@ -106,7 +106,9 @@ def main():
     line_hour(df).round(3).to_csv("summary/line_hour.csv", index=False)
     h.round(3).to_csv("summary/hourly.csv", index=False)
     meta = {"slots": int(slots), "readings": int(len(df)), "first": str(df.time.min()),
-            "last": str(df.time.max()), "rainy_hours": int(len(wet))}
+            "last": str(df.time.max()), "rainy_hours": int(len(wet)),
+            "over_2h": int((df.delay_min > 120).sum()),
+            "trains_over_2h": int(df[df.delay_min > 120].trip_id.nunique())}
     with open("summary/meta.json", "w") as f:
         json.dump(meta, f, indent=1)
     print("\nsaved out/delays.png, out/weather.png and summary/")

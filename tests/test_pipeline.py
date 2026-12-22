@@ -9,6 +9,7 @@ import pandas as pd
 import live
 import logger
 import weather
+from analyze import rain_split
 from data_io import tidy
 from model import build, evaluate
 
@@ -110,6 +111,19 @@ class DataIO(unittest.TestCase):
         self.assertTrue((df.hour >= 0).all())
 
 
+    def test_stop_ids_match_whether_they_load_as_text_or_numbers(self):
+        # pandas reads an all-number file as ints and a mixed one as text
+        rows = [(t, "ghost", "R", 214074 if t % 1200 else "214074", 0, 2716, None) for t in range(0, 4 * 3600, 600)]
+        self.assertEqual(len(tidy(pd.DataFrame(rows, columns=logger.HEADER), routes=None)), 0)
+
+    def test_row_order_does_not_change_the_result(self):
+        # same train, same moment, two different delays
+        rows = pd.DataFrame([(600, "a", "R", "S1", 1, 60, None), (600, "a", "R", "S2", 2, 300, None),
+                             (600, "b", "R", "S1", 1, 0, None)], columns=logger.HEADER)
+        one, two = tidy(rows, routes=None), tidy(rows.iloc[::-1], routes=None)
+        pd.testing.assert_frame_equal(one, two)
+
+
 class Weather(unittest.TestCase):
     body = {"hourly": {"time": ["2026-12-12T09:00", "2026-12-12T10:00"],
                        "precipitation": [0.0, 1.2], "temperature_2m": [22.1, 21.0],
@@ -121,19 +135,57 @@ class Weather(unittest.TestCase):
         old = new.assign(rain_mm=0.0)
         merged = weather.merge(old, new)
         self.assertEqual(len(merged), 2)
-        self.assertEqual(merged.rain_mm.tolist(), [0.0, 1.2])
+        self.assertEqual(merged.temp_c.tolist(), [22.1, 21.0])
+
+    def test_rain_goes_to_the_hour_it_fell_in(self):
+        # open-meteo stamps rain with the end of the hour, so 1.2 mm at 10:00 fell from 9:00 to 10:00
+        new = weather.from_response(self.body)
+        self.assertEqual(new.rain_mm.iloc[0], 1.2)
+        self.assertTrue(pd.isna(new.rain_mm.iloc[1]))
+
+    def test_hours_without_a_rain_reading_are_not_called_dry(self):
+        h = pd.DataFrame({"avg_delay_min": [1.0, 2.0, 3.0], "rain_mm": [0.0, 0.4, None]})
+        wet, dry = rain_split(h)
+        self.assertEqual((len(wet), len(dry)), (1, 1))
 
 
 class Model(unittest.TestCase):
-    def test_runs_and_scores(self):
-        df = build(tidy(readings(n_slots=60, trips=("a", "b", "c"), wobble=True), routes=None), pd.DataFrame())
+    def test_every_guess_is_scored_on_the_same_days(self):
+        df = build(tidy(readings(n_slots=600, trips=("a", "b", "c"), wobble=True), routes=None), pd.DataFrame())
         r = evaluate(df)
         self.assertGreater(r["test_rows"], 0)
-        self.assertGreaterEqual(r["baseline_mae"], 0)
+        self.assertGreater(r["test_days"], 1)
+        self.assertEqual(set(r["scores"]), {"on_time", "line_median", "line_mean", "model"})
+        for s in r["scores"].values():
+            self.assertGreaterEqual(s["rmse"], s["mae"])
+
+    def test_score_counts_late_trains_caught(self):
+        from model import score
+        s = score(pd.Series([0, 0, 6, 10]), pd.Series([0, 5, 0, 8]))
+        self.assertEqual((s["late_caught_pct"], s["late_wrong_pct"]), (50.0, 50.0))
+        self.assertIsNone(score(pd.Series([0, 6]), pd.Series([0, 0]))["late_wrong_pct"])
 
 
-if __name__ == "__main__":
-    unittest.main()
+class App(unittest.TestCase):
+    def test_both_t1_branches_show_their_own_numbers(self):
+        # T1 is one code with two lines, North Shore and Western
+        from streamlit.testing.v1 import AppTest
+        lh = pd.read_csv("summary/line_hour.csv")
+        t1 = lh[(lh.line == "T1") & (lh.day_type == "weekday")]
+        names = sorted(t1.line_name.unique())
+        self.assertEqual(len(names), 2)
+        with mock.patch.dict(os.environ, {"TFNSW_API_KEY": ""}):  # no live calls
+            at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60).run()
+            for name in names:
+                for hour in (14, 21):
+                    at.selectbox[0].select(name).run()
+                    at.radio[0].set_value("weekday").run()
+                    at.select_slider[0].set_value(hour).run()
+                    self.assertFalse(at.exception)
+                    row = t1[(t1.line_name == name) & (t1.hour == hour)].iloc[0]
+                    shown = {m.label: m.value for m in at.metric}
+                    self.assertEqual(shown["Readings"], f"{int(row.readings):,}")
+                    self.assertEqual(shown["Average delay"], f"{row.avg_delay_min:.1f} min")
 
 
 class Live(unittest.TestCase):
@@ -161,3 +213,7 @@ class Ghosts(unittest.TestCase):
         df = tidy(pd.DataFrame(rows, columns=["polled_at", "trip_id", "route_id", "stop_id", "stop_seq",
                                               "arrival_delay", "departure_delay"]), routes=None)
         self.assertEqual(set(df.trip_id), {"real"})
+
+
+if __name__ == "__main__":
+    unittest.main()

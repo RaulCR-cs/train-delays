@@ -107,7 +107,7 @@ def right_now(key):
               delta=None if u_late is None else f"{late - u_late:+.0f} points vs usual", delta_color="inverse", delta_arrow="off")
 
     by_line = (now_df.groupby("line").agg(now=("delay_min", "mean"), trains=("delay_min", "size"),
-                                          line_name=("line_name", "first")).reset_index())
+                                          line_name=("line_name", lambda s: " and ".join(sorted(s.unique())))).reset_index())
     by_line = by_line[by_line.trains >= 3]
     ref = lh[(lh.hour == at.hour) & (lh.day_type == day_type)].assign(w=lambda d: d.avg_delay_min * d.readings)
     ref = ref.groupby("line")[["w", "readings"]].sum()
@@ -142,13 +142,13 @@ if key:
 st.subheader("How late is your train?")
 lines = (lh.groupby(["line", "line_name"]).readings.sum().reset_index()
            .sort_values("readings", ascending=False))
-names = dict(zip(lines.line_name, lines.line))
+# T1 is one code for two lines (North Shore and Western), so go by the name and not the code
 c1, c2 = st.columns([2, 1])
-pick = c1.selectbox("Line", list(names), index=0)
-by_day = lh[lh.line == names[pick]].groupby("day_type").readings.sum()
+pick = c1.selectbox("Line", lines.line_name.tolist(), index=0)
+by_day = lh[lh.line_name == pick].groupby("day_type").readings.sum()
 day_types = sorted(by_day.index)
 day = c2.radio("Day", day_types, horizontal=True, index=day_types.index(by_day.idxmax()))
-rows = lh[(lh.line == names[pick]) & (lh.day_type == day)].sort_values("hour")
+rows = lh[(lh.line_name == pick) & (lh.day_type == day)].sort_values("hour")
 
 hours = rows.hour.tolist()
 now_hour = pd.Timestamp.now(tz="Australia/Sydney").hour
@@ -157,10 +157,12 @@ hour = st.select_slider("Hour", options=hours, value=start, format_func=lambda h
 
 if hour is not None:
     r = rows[rows.hour == hour].iloc[0]
-    m1, m2, m3 = st.columns(3)
+    m1, m2, m3, m4 = st.columns(4)
     m1.metric("Average delay", f"{r.avg_delay_min:.1f} min", border=True)
-    m2.metric("5+ minutes late", f"{r.late_5min_pct:.0f}%", border=True)
-    m3.metric("Readings", f"{int(r.readings):,}", border=True)
+    m2.metric("Median delay", f"{r.median_delay_min:.1f} min", border=True)
+    m3.metric("5+ minutes late", f"{r.late_5min_pct:.0f}%", border=True)
+    m4.metric("Readings", f"{int(r.readings):,}", border=True)
+    st.caption("A few very late trains can drag the average up. The median is the middle train.")
     if r.readings < 30:
         st.caption("Fewer than 30 readings for this hour, so treat it as a rough guess for now.")
 
@@ -184,6 +186,9 @@ overall = pd.DataFrame({
 }).sort_values("average delay (min)", ascending=False).rename_axis("line")
 st.dataframe(overall, width="stretch", alt="Lines ranked by average delay, with the share at least five minutes late and the number of readings.")
 st.caption("Lines with only a few hundred readings move around a lot from day to day.")
+if meta.get("over_2h"):
+    st.caption(f"{meta['over_2h']:,} readings from {meta['trains_over_2h']:,} trains were over 2 hours late. They count in "
+               "the averages. Some are trains the feed left sitting at one stop, so it can't show whether they ever arrived.")
 
 st.subheader("Weather")
 if "rain_mm" in hourly:
@@ -203,7 +208,7 @@ if "rain_mm" in hourly:
                     alt="Average train delay and rainfall each hour. Gaps in the delay line mark hours without readings.")
     wet = logged[logged.rain_mm.fillna(0) > 0]
     if len(wet) >= 3:
-        dry = logged[logged.rain_mm.fillna(0) == 0]
+        dry = logged[logged.rain_mm == 0]
         st.write(f"Rainy hours averaged {wet.avg_delay_min.mean():.2f} min late, "
                  f"dry hours {dry.avg_delay_min.mean():.2f} min ({len(wet)} rainy hours so far).")
     else:
@@ -213,9 +218,20 @@ else:
 
 if model:
     st.subheader("Prediction test")
-    st.write(f"Tried predicting the last {model['test_rows']:,} readings. "
-             f"Guessing each line's average delay was off by {model['baseline_mae']:.2f} min on average. "
-             f"The model (line, hour, day, rain, temperature, wind) was off by {model['model_mae']:.2f} min.")
+    s = model["scores"]
+    st.write(f"I predicted each of the last {model['test_days']} days using only the days before it. "
+             f"Guessing that every train is on time was off by {s['on_time']['mae']:.2f} min on average, "
+             f"and the model (line, hour, day, rain, temperature, wind) by {s['model']['mae']:.2f} min. "
+             f"It caught {s['model']['late_caught_pct']:.1f}% of the trains that were 5 or more minutes late.")
+    label = {"on_time": "every train on time", "line_median": "the line's median", "line_mean": "the line's average",
+             "model": "the model"}
+    st.dataframe(pd.DataFrame({
+        "off by (min)": {label[k]: v["mae"] for k, v in s.items()},
+        "late trains caught (%)": {label[k]: v["late_caught_pct"] for k, v in s.items()},
+        "late calls that were wrong (%)": {label[k]: v["late_wrong_pct"] for k, v in s.items()},
+    }).rename_axis("guess"), width="stretch",
+        alt="Each way of guessing, with its average miss, the late trains it caught and how often its late calls were wrong.")
+    st.caption("Most readings are exactly on time, so guessing on time gets a small average miss and still misses every late train.")
 
 st.caption("Data: Transport for NSW Open Data (CC BY 4.0) and Open-Meteo. "
            "Code: github.com/RaulCR-cs/train-delays")
