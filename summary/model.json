@@ -1,31 +1,31 @@
 {
  "test_days": 7,
- "test_rows": 226226,
+ "test_rows": 226540,
  "test_from": "2026-12-16 00:00:19+11:00",
- "test_to": "2026-12-22 15:20:02+11:00",
- "late_rows": 8157,
+ "test_to": "2026-12-22 15:30:01+11:00",
+ "late_rows": 8170,
  "scores": {
   "on_time": {
    "mae": 0.833,
-   "rmse": 6.44,
+   "rmse": 6.437,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null
   },
   "line_median": {
    "mae": 0.831,
-   "rmse": 6.435,
+   "rmse": 6.432,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null
   },
   "line_mean": {
    "mae": 1.387,
-   "rmse": 6.372,
+   "rmse": 6.369,
    "late_caught_pct": 6.4,
    "late_wrong_pct": 81.9
   },
   "model": {
    "mae": 1.398,
-   "rmse": 6.509,
+   "rmse": 6.506,
    "late_caught_pct": 4.5,
    "late_wrong_pct": 92.6
   }
