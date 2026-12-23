@@ -58,7 +58,7 @@ model.py       the delay prediction test
 live.py        the trains running right now, for the app
 app.py         the Streamlit app
 banner.webp    a small crop of the banner for the app
-.streamlit/    the app's colours and fonts
+.streamlit/    the app's colors and fonts
 summary/       small tables the app reads, refreshed every 6 hours or so
 tests/         unit tests, run on every push
 .github/       logging every 10 minutes, the summary refresh and the tests
@@ -71,10 +71,6 @@ Raw readings live on the data branch, not on main.
 - 136 readings from 24 trains were over 2 hours late. Most were on 15 December, and most of those trains sat at one stop while the delay kept growing. I kept them in, so the app shows the median too.
 
 ## Next steps
-- [x] Get a key and test the live feed (one snapshot on Dec 11 logged 4,434 stop updates)
-- [x] Map route codes to line names (Dec 11, from the timetable's routes.txt)
-- [x] Weather, a first model and a Streamlit app (Dec 12)
-- [x] Live delays in the app, logging moved fully onto GitHub (Dec 16)
 - [ ] Log a few weeks, including weekday peaks and rainy days
 - [ ] Compare my numbers with Transport for NSW's published on-time running figures
 
