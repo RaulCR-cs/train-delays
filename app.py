@@ -230,9 +230,18 @@ if model:
         "off by (min)": {label[k]: v["mae"] for k, v in s.items()},
         "late trains caught (%)": {label[k]: v["late_caught_pct"] for k, v in s.items()},
         "late calls that were wrong (%)": {label[k]: v["late_wrong_pct"] for k, v in s.items()},
-    }).rename_axis("guess"), width="stretch",
+    }).rename_axis("guess"), width="stretch", placeholder="no late calls",
         alt="Each way of guessing, with its average miss, the late trains it caught and how often its late calls were wrong.")
     st.caption("Most readings are exactly on time, so guessing on time gets a small average miss and still misses every late train.")
+    if "ahead" in model:
+        st.write("Knowing how late a train is right now helps a lot more than the weather does. This is the "
+                 "average miss in minutes for the same train a bit later, counting trains on the move.")
+        st.dataframe(pd.DataFrame([
+            {"min ahead": int(k), "on time": a["scores"]["on_time"]["mae"],
+             "same as now": a["scores"]["same_as_now"]["mae"], "model": a["scores"]["model"]["mae"]}
+            for k, a in model["ahead"].items()
+        ]).set_index("min ahead"), width="stretch",
+            alt="Average miss in minutes at 10, 20 and 30 minutes ahead for guessing on time, guessing no change and the model.")
 
 st.caption("Data: Transport for NSW Open Data (CC BY 4.0) and Open-Meteo. "
            "Code: github.com/RaulCR-cs/train-delays")

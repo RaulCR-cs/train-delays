@@ -11,7 +11,7 @@ import logger
 import weather
 from analyze import rain_split
 from data_io import tidy
-from model import build, evaluate
+from model import ahead_pairs, build, evaluate, evaluate_ahead
 
 
 class Logger(unittest.TestCase):
@@ -220,7 +220,50 @@ class Model(unittest.TestCase):
         self.assertIsNone(score(pd.Series([0, 6]), pd.Series([0, 0]))["late_wrong_pct"])
 
 
+def runs(days=4, trips=60, slots=12):
+    """trains that lose one more minute every 10 minutes, plus some that sit still on time"""
+    rows = []
+    for day in range(days):
+        start = 1_800_000_000 + day * 86400
+        for i in range(trips + 10):
+            for k in range(slots):
+                waiting = i >= trips
+                rows.append({"trip_id": f"{day}-{i}", "polled_at": start + k * 600, "line_name": "T9 Test",
+                             "stop_id": "0" if waiting else str(k), "stop_seq": 0 if waiting else k,
+                             "delay_min": 0.0 if waiting else float(i % 7 + k)})
+    df = pd.DataFrame(rows)
+    df["time"] = pd.to_datetime(df.polled_at, unit="s", utc=True).dt.tz_convert("Australia/Sydney")
+    return df.assign(hour=df.time.dt.hour, weekday=df.time.dt.dayofweek)
+
+
+class Ahead(unittest.TestCase):
+    def test_each_reading_is_paired_with_the_same_train_later(self):
+        p = ahead_pairs(runs(), 20)
+        self.assertGreater(len(p), 0)
+        self.assertTrue((p.later - p.delay_min == 2).all())
+        self.assertTrue((p.change == 1).all())
+
+    def test_trains_that_have_not_moved_are_left_out(self):
+        p = ahead_pairs(runs(), 10)
+        self.assertEqual(p.trip_id.str.split("-").str[1].astype(int).max(), 59)
+
+    def test_current_delay_beats_guessing_on_time_and_a_model_can_beat_that(self):
+        r = evaluate_ahead(runs())
+        self.assertEqual(list(r), ["10", "20", "30"])
+        s = r["20"]["scores"]
+        self.assertEqual(s["same_as_now"]["mae"], 2.0)
+        self.assertLess(s["model"]["mae"], s["same_as_now"]["mae"])
+        self.assertLess(s["same_as_now"]["mae"], s["on_time"]["mae"])
+
+
 class App(unittest.TestCase):
+    def test_shows_the_minutes_ahead_table(self):
+        from streamlit.testing.v1 import AppTest
+        with mock.patch.dict(os.environ, {"TFNSW_API_KEY": ""}):  # no live calls
+            at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60).run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any("same as now" in list(d.value.columns) for d in at.dataframe))
+
     def test_both_t1_branches_show_their_own_numbers(self):
         # T1 is one code with two lines, North Shore and Western
         from streamlit.testing.v1 import AppTest

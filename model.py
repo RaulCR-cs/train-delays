@@ -17,6 +17,11 @@ how many it caught, and how many of its late calls were wrong.
 
 the weather is the forecast that was out before the day started (weather.py), for the days it
 trains on as well as the day it predicts.
+
+a second test asks how late the same train will be 10, 20 and 30 minutes from now, once you can
+see how late it is at the moment. it only counts trains that moved stop in the last 10 minutes,
+so ones the feed lists before they set off stay out. it compares guessing on time, guessing no
+change, and a model that predicts the change.
 """
 import json
 import os
@@ -31,6 +36,8 @@ from data_io import load_readings
 FEATURES = ["line_code", "hour", "weekday", "rain_mm", "temp_c", "wind_kmh"]
 TEST_DAYS = 7
 LATE = 5  # minutes
+AHEAD = (10, 20, 30)  # minutes
+AHEAD_FEATURES = ["line_code", "delay_min", "change", "stop_seq", "hour", "weekday"]
 
 
 def build(df: pd.DataFrame, forecasts: pd.DataFrame) -> pd.DataFrame:
@@ -82,14 +89,53 @@ def evaluate(df: pd.DataFrame) -> dict:
     }
 
 
+def ahead_pairs(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
+    """readings from trains on the move, next to how late the same train is later"""
+    df = df.assign(day=df.time.dt.date, slot=df.polled_at // 600,
+                   line_code=df.line_name.astype("category").cat.codes)
+    same = ["trip_id", "day", "slot"]
+    before = df[same + ["delay_min", "stop_id"]].rename(columns={"delay_min": "before", "stop_id": "stop_before"})
+    later = df[same + ["delay_min"]].rename(columns={"delay_min": "later"})
+    p = df.merge(before.assign(slot=before.slot + 1), on=same)
+    p = p[p.stop_id != p.stop_before]
+    p = p.merge(later.assign(slot=later.slot - minutes // 10), on=same)
+    return p.assign(change=p.delay_min - p.before)
+
+
+def evaluate_ahead(df: pd.DataFrame) -> dict:
+    out = {}
+    for minutes in AHEAD:
+        p = ahead_pairs(df, minutes)
+        days = sorted(p.day.unique())[1:][-TEST_DAYS:]
+        got = []
+        for d in days:
+            train, test = p[p.day < d], p[p.day == d]
+            m = HistGradientBoostingRegressor(loss="absolute_error", max_iter=200, learning_rate=0.05,
+                                              categorical_features=[0], random_state=0)
+            m.fit(train[AHEAD_FEATURES], train.later - train.delay_min)
+            got.append(test.assign(model=test.delay_min + m.predict(test[AHEAD_FEATURES])))
+        t = pd.concat(got)
+        guess = {"on_time": t.later * 0, "same_as_now": t.delay_min, "model": t.model}
+        out[str(minutes)] = {
+            "test_days": len(days), "test_rows": int(len(t)),
+            "late_rows": int((t.later >= LATE).sum()),
+            "scores": {name: score(t.later, g) for name, g in guess.items()},
+        }
+    return out
+
+
 def main():
     df = build(load_readings(), weather.load_forecasts())
     if df.time.dt.date.nunique() < 2 or len(df) < 500:
         raise SystemExit("Not enough readings yet to train anything.")
     r = evaluate(df)
+    r["ahead"] = evaluate_ahead(df)
     print(f"Tested on {r['test_rows']:,} readings over {r['test_days']} days "
           f"({r['test_from'][:16]} to {r['test_to'][:16]}), {r['late_rows']:,} of them 5+ min late")
     print(pd.DataFrame(r["scores"]).T.to_string())
+    for minutes, a in r["ahead"].items():
+        print(f"\n{minutes} minutes ahead, {a['test_rows']:,} readings")
+        print(pd.DataFrame(a["scores"]).T.to_string())
     os.makedirs("summary", exist_ok=True)
     with open("summary/model.json", "w") as f:
         json.dump(r, f, indent=1)
