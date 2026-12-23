@@ -149,6 +149,60 @@ class Weather(unittest.TestCase):
         self.assertEqual((len(wet), len(dry)), (1, 1))
 
 
+class Suspect(unittest.TestCase):
+    def rows(self, delay, hours):
+        start = 1797000000
+        return pd.DataFrame([(start + k * 600, "t1", "T1", "s", 0, delay, None) for k in range(hours * 6 + 1)],
+                            columns=logger.HEADER)
+
+    def test_an_on_time_train_stuck_at_one_stop_for_hours_is_dropped(self):
+        self.assertEqual(len(tidy(self.rows(0, 3), routes=None)), 0)
+
+    def test_a_short_wait_on_time_is_kept(self):
+        self.assertEqual(len(tidy(self.rows(0, 1), routes=None)), 7)
+
+    def test_a_delay_of_most_of_a_day_is_a_date_mix_up(self):
+        self.assertEqual(len(tidy(self.rows(1339 * 60, 0), routes=None)), 0)
+        self.assertEqual(len(tidy(self.rows(3 * 3600, 0), routes=None)), 1)
+
+class Forecasts(unittest.TestCase):
+    def fc(self, *rows):
+        return pd.DataFrame(
+            [{"hour_start": pd.Timestamp("2026-12-15 08:00", tz="Australia/Sydney"),
+              "rain_mm": rain, "temp_c": 20.0, "wind_kmh": 5.0,
+              "issued": pd.Timestamp(issued, tz="UTC"),
+              "available": pd.Timestamp(issued, tz="UTC") + pd.Timedelta(hours=12)}
+             for issued, rain in rows])
+
+    def test_a_later_revision_never_enters_an_earlier_forecast(self):
+        # the 15th starts at 13:00 UTC on the 14th, so the run from the 15th comes too late
+        both = self.fc(("2026-12-14 00:00", 0.0), ("2026-12-15 00:00", 5.0))
+        self.assertEqual(weather.as_of(both).rain_mm.tolist(), [0.0])
+
+    def test_the_latest_run_that_was_out_in_time_is_used(self):
+        both = self.fc(("2026-12-13 00:00", 1.0), ("2026-12-14 00:00", 2.0))
+        self.assertEqual(weather.as_of(both).rain_mm.tolist(), [2.0])
+
+    def test_the_model_only_sees_forecasts_out_before_the_day(self):
+        df = tidy(readings(n_slots=600, trips=("a",), wobble=True), routes=None)
+        hour = df.time.iloc[0].floor("h")
+        fc = self.fc(("2026-12-14 00:00", 0.0), ("2026-12-15 00:00", 5.0)).assign(hour_start=hour)
+        start = hour.normalize()
+        fc["available"] = [start - pd.Timedelta(hours=1), start + pd.Timedelta(hours=1)]
+        built = build(df, fc)
+        self.assertEqual(set(built.rain_mm.dropna()), {0.0})
+        self.assertEqual(len(built), len(df))
+
+    def test_a_run_is_stamped_and_cut_to_its_day(self):
+        times = [f"2026-12-{d:02d}T{h:02d}:00" for d in (14, 15, 16) for h in range(24)]
+        body = {"hourly": {"time": times, "precipitation": [0.0] * 72,
+                           "temperature_2m": [20.0] * 72, "wind_speed_10m": [5.0] * 72}}
+        got = weather.from_run(body, pd.Timestamp("2026-12-15").date())
+        self.assertEqual(len(got), 24)
+        self.assertEqual(set(got.hour_start.dt.day), {15})
+        self.assertEqual(got.issued.iloc[0], pd.Timestamp("2026-12-14 00:00", tz="UTC"))
+        self.assertLessEqual(got.available.iloc[0], got.hour_start.iloc[0])
+
 class Model(unittest.TestCase):
     def test_every_guess_is_scored_on_the_same_days(self):
         df = build(tidy(readings(n_slots=600, trips=("a", "b", "c"), wobble=True), routes=None), pd.DataFrame())

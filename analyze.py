@@ -55,12 +55,12 @@ def heatmap(df, summary, slots):
     cmap = LinearSegmentedColormap.from_list("rose_wine", [BG, WINE_LIGHT, WINE, INK])
     cmap.set_bad("#ffffff")
     fig, ax = plt.subplots(figsize=(11, 0.38 * len(grid) + 1.6))
-    im = ax.imshow(grid.values, aspect="auto", cmap=cmap, vmin=0)
+    im = ax.imshow(grid.values, aspect="auto", cmap=cmap, vmin=0, vmax=20)  # a few very late trains would wash out the rest
     ax.set_xticks(range(0, 24, 2)); ax.set_xlabel("hour (Sydney time)")
     ax.set_yticks(range(len(grid))); ax.set_yticklabels(grid.index, fontsize=9)
     ax.set_title(f"Average delay by line and hour, minutes ({slots:,} ten minute slots). White means no readings yet.",
                  fontsize=11)
-    fig.colorbar(im, ax=ax, label="minutes late", fraction=0.025)
+    fig.colorbar(im, ax=ax, label="minutes late (darkest is 20 or more)", fraction=0.025, extend="max")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     plt.tight_layout(); plt.savefig("out/delays.png", dpi=120); plt.close(fig)

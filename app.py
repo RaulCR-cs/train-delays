@@ -221,7 +221,7 @@ if model:
     s = model["scores"]
     st.write(f"I predicted each of the last {model['test_days']} days using only the days before it. "
              f"Guessing that every train is on time was off by {s['on_time']['mae']:.2f} min on average, "
-             f"and the model (line, hour, day, rain, temperature, wind) by {s['model']['mae']:.2f} min. "
+             f"and the model (line, hour, day, forecast rain, temperature, wind) by {s['model']['mae']:.2f} min. "
              f"It caught {s['model']['late_caught_pct']:.1f}% of the trains that were 5 or more minutes late.")
     label = {"on_time": "every train on time", "line_median": "the line's median", "line_mean": "the line's average",
              "model": "the model"}

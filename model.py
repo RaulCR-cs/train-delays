@@ -15,7 +15,8 @@ most readings are exactly on time, so guessing zero gets a small average miss wh
 every late train. that's why each guess also gets scored on the trains 5 or more minutes late:
 how many it caught, and how many of its late calls were wrong.
 
-the weather is what was measured in that hour. a real forecast wouldn't have that yet.
+the weather is the forecast that was out before the day started (weather.py), for the days it
+trains on as well as the day it predicts.
 """
 import json
 import os
@@ -32,9 +33,10 @@ TEST_DAYS = 7
 LATE = 5  # minutes
 
 
-def build(df: pd.DataFrame, wx: pd.DataFrame) -> pd.DataFrame:
+def build(df: pd.DataFrame, forecasts: pd.DataFrame) -> pd.DataFrame:
     df = df.assign(hour_start=df.time.dt.floor("h"))
-    if len(wx):
+    if len(forecasts):
+        wx = weather.as_of(forecasts)[["hour_start", "rain_mm", "temp_c", "wind_kmh"]]
         df = df.merge(wx, on="hour_start", how="left")
     for col in ("rain_mm", "temp_c", "wind_kmh"):
         if col not in df:
@@ -81,7 +83,7 @@ def evaluate(df: pd.DataFrame) -> dict:
 
 
 def main():
-    df = build(load_readings(), weather.load())
+    df = build(load_readings(), weather.load_forecasts())
     if df.time.dt.date.nunique() < 2 or len(df) < 500:
         raise SystemExit("Not enough readings yet to train anything.")
     r = evaluate(df)

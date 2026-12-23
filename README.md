@@ -8,23 +8,23 @@ Side note: I made the banner above in Blender, from this project's own numbers. 
 
 Logs live delays from Transport for NSW's free realtime feed, joins them to the weather, and works out which lines run late and when. The app also shows what the trains are doing right now.
 
-From 11 to 22 December (377,966 readings), the T1 Western ran latest of the T lines: 1.27 minutes behind on average, and 5 or more minutes late 4.0% of the time. The T6 was the most on time at 0.23 minutes. Most readings on every T line are close to zero, and a few very late trains pull the averages up. The app has the newest numbers.
+From 11 to 24 December (296,245 readings), the T1 Western ran latest of the T lines: 1.56 minutes behind on average, and 5 or more minutes late 5.6% of the time. The T6 was the most on time at 0.30 minutes. Most readings on every T line are close to zero, and a few very late trains pull the averages up. The app has the newest numbers.
 
 ![Average delay by line and hour](assets/delays.png)
 
 ## How it works
 
 1. `logger.py` reads the live feed and saves how late each train is. A GitHub Action runs it every 10 minutes and saves to the [data branch](https://github.com/RaulCR-cs/train-delays/tree/data). GitHub skips a lot of short scheduled runs, so each run keeps polling for about 6 hours and then starts the next one itself.
-2. `data_io.py` keeps one reading per train per 10 minutes. It also drops ghost trains: some trips sit in the feed at the same stop with the exact same delay for hours (one batch of T7s claimed 45 minutes late for a whole day).
-3. `weather.py` pulls hourly rain, temperature and wind for Sydney from Open-Meteo (free, no key).
+2. `data_io.py` keeps one reading per train per 10 minutes. It also drops ghost rows: trips that sit at the same stop with the exact same delay for more than 2 hours. Most are trips the feed lists hours before they run, showing no delay yet. One batch of T7s claimed 45 minutes late for a whole day. Delays over 12 hours go too, because the feed has the day wrong.
+3. `weather.py` pulls hourly rain, temperature and wind for Sydney from Open-Meteo (free, no key). It saves what the weather turned out to be, and the forecast from the day before.
 4. `analyze.py` makes the chart above, compares rainy hours with dry ones, and writes the summary files the app reads.
-5. `model.py` tries to predict delays from the line, time and weather. It predicts each of the last 7 days from the days before it. On 16 to 22 December it was off by 1.40 minutes on average, and just guessing that every train is on time was off by 0.83. It caught 4.5% of the trains that were 5 or more minutes late, so it isn't useful yet.
+5. `model.py` tries to predict delays from the line, time and weather forecast. It predicts each of the last 7 days from the days before it. From 18 to 24 December it was off by 3.00 minutes on average, and just guessing that every train is on time was off by 1.27. It caught 13.1% of the trains that were 5 or more minutes late, but 91.4% of its late calls were wrong, so it isn't useful yet.
 6. A second Action runs the weather, analysis and model every 6 hours or so and commits the results.
 7. `live.py` reads the feed when someone opens the app, at most once a minute, for the "Right now" section.
 
 ![Delay and rain by hour](assets/weather.png)
 
-Up to 22 December, trains averaged 1.05 minutes late in the 46 rainy hours and 0.98 in the 211 dry ones. That gap is too small to say rain slows them down.
+Up to 24 December, trains averaged 1.37 minutes late in the 52 rainy hours and 1.39 in the 241 dry ones. No sign so far that rain slows them down.
 
 ## Run it
 
@@ -51,8 +51,8 @@ Out of service runs (trains running empty) are left out. Tests: `python -m unitt
 ```
 logger.py      reads the realtime feed and saves each train's delay
 routes.py      turns the feed's route codes into line names (routes.csv)
-weather.py     hourly Sydney weather from Open-Meteo (weather.csv)
-data_io.py     one reading per train per 10 minutes, ghost trains dropped
+weather.py     hourly Sydney weather and forecasts from Open-Meteo
+data_io.py     one reading per train per 10 minutes, ghost rows dropped
 analyze.py     charts and the summary files the app reads
 model.py       the delay prediction test
 live.py        the trains running right now, for the app
@@ -68,7 +68,8 @@ Raw readings live on the data branch, not on main.
 
 ## What the numbers can't tell you
 - The delays are the feed's own estimates. They don't prove when a train actually arrived.
-- 136 readings from 24 trains were over 2 hours late. Most were on 15 December, and most of those trains sat at one stop while the delay kept growing. I kept them in, so the app shows the median too.
+- 131 readings from 21 trains were over 2 hours late, most of them on the evening of 15 December. I kept them in, so the app shows the median too.
+- A train listed less than 2 hours before it runs can still count as on time.
 
 ## Next steps
 - [ ] Log a few weeks, including weekday peaks and rainy days

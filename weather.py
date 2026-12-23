@@ -8,6 +8,10 @@ week keeps weather.csv complete. uses observatory hill.
 open-meteo stamps rain with the end of the hour it fell in: 11:00 means 10:00 to 11:00. so the
 rain moves back an hour here, and hour_start 10:00 holds the rain from 10:00 to 11:00.
 temperature and wind are readings at the stamped time, so they stay.
+
+weather.csv is what the weather turned out to be, which is what the chart compares delays
+with. the model can't use that, since nobody has it in advance. forecast.csv holds the ECMWF
+run from the day before each day, with when it was issued and when it could be had.
 """
 import os
 
@@ -18,6 +22,10 @@ URL = "https://api.open-meteo.com/v1/forecast"
 SYDNEY = {"latitude": -33.86, "longitude": 151.21}
 FIELDS = ["precipitation", "temperature_2m", "wind_speed_10m"]
 OUT = "weather.csv"
+RUNS_URL = "https://single-runs-api.open-meteo.com/v1/forecast"
+FORECASTS = "forecast.csv"
+# open-meteo doesn't say when a run came out, so allow 12 hours to be safe
+DELAY = pd.Timedelta("12h")
 
 
 def fetch(past_days: int = 14) -> pd.DataFrame:
@@ -52,11 +60,53 @@ def load(path=OUT) -> pd.DataFrame:
     return df
 
 
+def from_run(body: dict, day) -> pd.DataFrame:
+    """one day's hours out of the run started at 00:00 UTC the day before"""
+    df = from_response(body)
+    df = df[df.hour_start.dt.date == day].dropna(subset=["rain_mm"])
+    issued = pd.Timestamp(day, tz="UTC") - pd.Timedelta("1D")
+    return df.assign(issued=issued, available=issued + DELAY)
+
+def fetch_run(day) -> pd.DataFrame:
+    run = pd.Timestamp(day) - pd.Timedelta("1D")
+    params = dict(SYDNEY, hourly=",".join(FIELDS), models="ecmwf_ifs025", forecast_days=3,
+                  run=f"{run:%Y-%m-%d}T00:00", timezone="Australia/Sydney")
+    r = requests.get(RUNS_URL, params=params, timeout=30)
+    r.raise_for_status()
+    return from_run(r.json(), day)
+
+def as_of(fc: pd.DataFrame) -> pd.DataFrame:
+    """for each hour, the newest run that was out before that day started"""
+    fc = fc[fc.available <= fc.hour_start.dt.normalize()]
+    return fc.sort_values("issued").drop_duplicates("hour_start", keep="last").sort_values("hour_start")
+
+def load_forecasts(path=FORECASTS) -> pd.DataFrame:
+    if not os.path.exists(path):
+        return pd.DataFrame(columns=["hour_start", "rain_mm", "temp_c", "wind_kmh", "issued", "available"])
+    df = pd.read_csv(path)
+    for col in ("hour_start", "issued", "available"):
+        df[col] = pd.to_datetime(df[col], utc=True).dt.tz_convert("Australia/Sydney")
+    return df
+
+def update_forecasts(days) -> None:
+    fc = load_forecasts()
+    have = set(fc.hour_start.dt.date) if len(fc) else set()
+    for day in sorted(set(days) - have):
+        try:
+            new = fetch_run(day)
+        except requests.RequestException as e:
+            print(f"no forecast run for {day} yet ({type(e).__name__})")
+            continue
+        fc = new if fc.empty else pd.concat([fc, new], ignore_index=True)
+    fc.sort_values("hour_start").to_csv(FORECASTS, index=False)
+    print(f"forecast.csv: {len(fc)} hours")
+
 def main():
     now = pd.Timestamp.now(tz="Australia/Sydney").floor("h")
     df = merge(load(), fetch())
     df = df[df.hour_start < now]  # finished hours only, the rest is still a forecast
     df.to_csv(OUT, index=False)
+    update_forecasts(df.hour_start.dt.date)
     print(f"weather.csv: {len(df)} hours, {df.hour_start.min()} to {df.hour_start.max()}, "
           f"{(df.rain_mm > 0).sum()} with rain")
 

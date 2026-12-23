@@ -12,6 +12,7 @@ import pandas as pd
 COLUMNS = ["polled_at", "trip_id", "route_id", "stop_id", "stop_seq", "arrival_delay", "departure_delay"]
 SLOT = 600  # seconds
 FROZEN = 2 * 3600  # same stop, same delay for this long means the feed forgot to drop the trip
+MIXED_UP = 12 * 60  # minutes. nothing runs this late, the feed has the day wrong
 
 
 def interval_count(first, last):
@@ -37,7 +38,7 @@ def tidy(df: pd.DataFrame, routes="routes.csv") -> pd.DataFrame:
     df["stop_id"] = df.stop_id.astype(str)
     df["slot"] = df.polled_at // SLOT
     df["delay_min"] = df.arrival_delay.where(df.arrival_delay.notna(), pd.to_numeric(df.departure_delay)) / 60
-    df = df[df.delay_min.notna()]
+    df = df[df.delay_min.notna() & (df.delay_min.abs() <= MIXED_UP)]
     # the feed sometimes lists a train twice at the same moment, so sort on enough columns to
     # always keep the same one
     order = ["polled_at", "trip_id", "stop_seq", "stop_id", "delay_min"]
@@ -46,7 +47,7 @@ def tidy(df: pd.DataFrame, routes="routes.csv") -> pd.DataFrame:
     prev = df.groupby("trip_id")[["stop_id", "delay_min", "polled_at"]].shift()
     moved = (df.stop_id != prev.stop_id) | (df.delay_min.round(2) != prev.delay_min.round(2)) | (df.polled_at - prev.polled_at > 3600)
     same = df.groupby(moved.cumsum()).polled_at.transform(lambda t: t.max() - t.min())
-    df = df[(same <= FROZEN) | (df.delay_min.abs() < 1)].sort_values(["polled_at", "trip_id"])
+    df = df[same <= FROZEN].sort_values(["polled_at", "trip_id"])
     if routes and os.path.exists(routes):
         df = df.merge(pd.read_csv(routes), on="route_id", how="left")
         df = df[df.line.notna()]  # out of service runs have no line
