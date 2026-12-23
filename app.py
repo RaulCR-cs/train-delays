@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 
 from data_io import interval_count
-from live import snapshot
+from live import label, snapshot
 
 HERE = Path(__file__).parent
 WINE, WINE_LIGHT, INK, GOLD = "#a3324f", "#d66a89", "#240a13", "#a07820"
@@ -113,9 +113,10 @@ def right_now(key):
     ref = ref.groupby("line")[["w", "readings"]].sum()
     ref = (ref.w / ref.readings)[ref.readings >= 30].rename("usual")  # too few readings is just noise
     by_line = by_line.merge(ref, left_on="line", right_index=True, how="left")
+    by_line["label"] = list(map(label, by_line.line, by_line.line_name))
     if not by_line.empty:
-        order = by_line.sort_values("now", ascending=False).line.tolist()
-        y = alt.Y("line:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False))
+        order = by_line.sort_values("now", ascending=False).label.tolist()
+        y = alt.Y("label:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False, labelLimit=220))
         bars = alt.Chart(by_line).mark_bar(color=WINE, cornerRadiusTopRight=4, cornerRadiusBottomRight=4).encode(
             x=alt.X("now:Q", title="average delay, minutes"), y=y,
             tooltip=["line_name:N", alt.Tooltip("now:Q", format=".1f", title="now, min"),
@@ -130,7 +131,7 @@ def right_now(key):
     worst = worst[worst.delay_min >= 1]
     if not worst.empty:
         st.markdown("**Running latest:** " + ", ".join(
-            f"{r.line} {r.delay_min:.0f} min" for r in worst.itertuples()))
+            f"{label(r.line, r.line_name)} {r.delay_min:.0f} min" for r in worst.itertuples()))
     st.caption(f"Live from Transport for NSW at {at:%H:%M:%S}. Updates every minute.")
 
 

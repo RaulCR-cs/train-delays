@@ -260,6 +260,17 @@ class Live(unittest.TestCase):
         self.assertEqual(len(df), len(trips) - 1)
 
 
+class LineLabels(unittest.TestCase):
+    def test_t_lines_keep_their_code_and_the_rest_get_a_name(self):
+        names = {"T4": "T4 Eastern Suburbs & Illawarra Line", "CCN": "Central Coast & Newcastle Line",
+                 "SCO": "South Coast Line", "WST": "NSW TrainLink Western Train Services"}
+        self.assertEqual([live.label(*p) for p in names.items()],
+                         ["T4", "Central Coast & Newcastle", "South Coast", "NSW TrainLink Western"])
+
+    def test_a_route_with_no_name_keeps_its_code(self):
+        self.assertEqual(live.label("APS_1a", "APS_1a"), "APS_1a")
+
+
 class Ghosts(unittest.TestCase):
     def test_a_trip_frozen_at_one_stop_and_delay_is_dropped(self):
         rows = [(t, "ghost", "R", "S1", 0, 2716, None) for t in range(0, 4 * 3600, 600)]

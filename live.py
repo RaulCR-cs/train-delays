@@ -17,6 +17,13 @@ def snapshot(key: str, routes="routes.csv") -> pd.DataFrame:
     return trains(r.content, routes)
 
 
+def label(line, line_name):
+    """T lines go by their code, the others by a short version of their name"""
+    if line.startswith("T"):
+        return line
+    return line_name.removesuffix(" Line").removesuffix(" Train Services")
+
+
 def trains(raw: bytes, routes="routes.csv") -> pd.DataFrame:
     feed = gtfs_realtime_pb2.FeedMessage(); feed.ParseFromString(raw)
     fresh = {e.trip_update.trip.trip_id for e in feed.entity if e.HasField("trip_update")
