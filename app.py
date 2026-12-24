@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 
 from data_io import interval_count
-from live import label, snapshot
+from live import label as line_label, snapshot
 
 HERE = Path(__file__).parent
 WINE, WINE_LIGHT, INK, GOLD = "#a3324f", "#d66a89", "#240a13", "#a07820"
@@ -113,7 +113,7 @@ def right_now(key):
     ref = ref.groupby("line")[["w", "readings"]].sum()
     ref = (ref.w / ref.readings)[ref.readings >= 30].rename("usual")  # too few readings is just noise
     by_line = by_line.merge(ref, left_on="line", right_index=True, how="left")
-    by_line["label"] = list(map(label, by_line.line, by_line.line_name))
+    by_line["label"] = list(map(line_label, by_line.line, by_line.line_name))
     if not by_line.empty:
         order = by_line.sort_values("now", ascending=False).label.tolist()
         y = alt.Y("label:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False, labelLimit=220))
@@ -131,7 +131,7 @@ def right_now(key):
     worst = worst[worst.delay_min >= 1]
     if not worst.empty:
         st.markdown("**Running latest:** " + ", ".join(
-            f"{label(r.line, r.line_name)} {r.delay_min:.0f} min" for r in worst.itertuples()))
+            f"{line_label(r.line, r.line_name)} {r.delay_min:.0f} min" for r in worst.itertuples()))
     st.caption(f"Live from Transport for NSW at {at:%H:%M:%S}. Updates every minute.")
 
 
@@ -224,12 +224,12 @@ if model:
              f"Guessing that every train is on time was off by {s['on_time']['mae']:.2f} min on average, "
              f"and the model (line, hour, day, forecast rain, temperature, wind) by {s['model']['mae']:.2f} min. "
              f"It caught {s['model']['late_caught_pct']:.1f}% of the trains that were 5 or more minutes late.")
-    label = {"on_time": "every train on time", "line_median": "the line's median", "line_mean": "the line's average",
+    model_names = {"on_time": "every train on time", "line_median": "the line's median", "line_mean": "the line's average",
              "model": "the model"}
     st.dataframe(pd.DataFrame({
-        "off by (min)": {label[k]: v["mae"] for k, v in s.items()},
-        "late trains caught (%)": {label[k]: v["late_caught_pct"] for k, v in s.items()},
-        "late calls that were wrong (%)": {label[k]: v["late_wrong_pct"] for k, v in s.items()},
+        "off by (min)": {model_names[k]: v["mae"] for k, v in s.items()},
+        "late trains caught (%)": {model_names[k]: v["late_caught_pct"] for k, v in s.items()},
+        "late calls that were wrong (%)": {model_names[k]: v["late_wrong_pct"] for k, v in s.items()},
     }).rename_axis("guess"), width="stretch", placeholder="no late calls",
         alt="Each way of guessing, with its average miss, the late trains it caught and how often its late calls were wrong.")
     st.caption("Most readings are exactly on time, so guessing on time gets a small average miss and still misses every late train.")

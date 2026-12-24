@@ -264,6 +264,22 @@ class App(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertTrue(any("same as now" in list(d.value.columns) for d in at.dataframe))
 
+    def test_live_section_survives_its_own_refresh(self):
+        # the live part reruns by itself every minute, with the names the full run left behind
+        import streamlit
+        from streamlit.testing.v1 import AppTest
+        kept = []
+        now = pd.DataFrame({"trip_id": list("abc"), "line": ["T4"] * 3, "delay_min": [6.0, 4.0, 2.0],
+                            "line_name": ["T4 Eastern Suburbs & Illawarra Line"] * 3})
+        with mock.patch.object(streamlit, "fragment", lambda **kw: lambda fn: kept.append(fn) or fn), \
+                mock.patch.object(live, "snapshot", return_value=now), \
+                mock.patch.dict(os.environ, {"TFNSW_API_KEY": "test"}):
+            at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60).run()
+            self.assertFalse(at.exception)
+            self.assertTrue(any("same as now" in list(d.value.columns) for d in at.dataframe))
+            for _ in range(2):
+                kept[0]("test")
+
     def test_both_t1_branches_show_their_own_numbers(self):
         # T1 is one code with two lines, North Shore and Western
         from streamlit.testing.v1 import AppTest
