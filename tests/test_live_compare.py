@@ -123,6 +123,26 @@ class PredictionWording(unittest.TestCase):
         self.assertIn("10:30 on 24 December", text)
         self.assertNotIn("late trains", text)
 
+    def test_the_live_view_really_updates_every_minute(self):
+        import streamlit
+        from streamlit.runtime.caching import cache_utils
+        from streamlit.testing.v1 import AppTest
+        clock, calls = [1000.0], []
+
+        def snapshot(key, routes):
+            calls.append(clock[0])
+            return pd.DataFrame(columns=logger.HEADER[:7])
+
+        streamlit.cache_data.clear()
+        self.addCleanup(streamlit.cache_data.clear)
+        with mock.patch.object(cache_utils, "TTLCACHE_TIMER", lambda: clock[0]), \
+                mock.patch.object(live, "snapshot", snapshot), mock.patch.dict(os.environ, {"TFNSW_API_KEY": "made up"}):
+            at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60)
+            for wait in (0, 10, 49):  # first load, someone else 10 s later, then the next timer tick
+                clock[0] += wait
+                self.assertFalse(at.run().exception)
+        self.assertEqual(calls, [1000.0, 1059.0])  # the feed took a second, so the tick lands 59 s after it
+
 
 if __name__ == "__main__":
     unittest.main()

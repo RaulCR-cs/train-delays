@@ -20,7 +20,7 @@ From 11 December to 2:40 pm on 24 December (308,482 readings), the T1 Western ra
 4. `analyze.py` makes the chart above, compares rainy hours with dry ones, and writes the summary files the app reads.
 5. `model.py` checks how well delays can be predicted for each of the last 7 days, using only what was known before that day started. From the line, time and weather forecast alone it does badly. From 18 December to 2:40 pm on 24 December it was off by 3.25 minutes on average, while guessing that every train is on time was off by 1.22. It also called 12,091 readings 5 or more minutes late, and 11,053 of them weren't. Knowing how late a train is right now works much better (table below).
 6. A second Action runs the weather, analysis and model every 6 hours or so and commits the results.
-7. `live.py` reads the feed when someone opens the app, at most once a minute, for the "Right now" section. It leaves out trains that haven't reported for 15 minutes. The usual figure for each line follows the same rule, so it needs a few days of new readings before it shows up.
+7. `live.py` reads the feed when someone opens the app, about once a minute, for the "Right now" section. It leaves out trains that haven't reported for 15 minutes. The usual figure for each line follows the same rule, so it needs a few days of new readings before it shows up.
 
 How far off each guess was for the same train a bit later, in minutes on average, from 18 to 24 December. Only trains on the move are counted.
 

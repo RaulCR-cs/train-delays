@@ -3,7 +3,7 @@
   streamlit run app.py
 
 the history comes from the summary/ folder analyze.py writes (a github action refreshes it).
-the "right now" part calls the live feed, at most once a minute, if there's a TFNSW_API_KEY.
+the "right now" part calls the live feed, about once a minute, if there's a TFNSW_API_KEY.
 """
 import json
 import os
@@ -80,7 +80,7 @@ def api_key():
     return os.environ.get("TFNSW_API_KEY")
 
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=50, show_spinner=False)  # under the 60 s timer, so every tick gets new data
 def live_trains(key):
     return snapshot(key, HERE / "routes.csv"), pd.Timestamp.now(tz="Australia/Sydney")
 
