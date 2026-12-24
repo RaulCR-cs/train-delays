@@ -5,10 +5,10 @@ BMT,Blue Mountains Line,weekday,2,166,3.269,0.0,9.036
 BMT,Blue Mountains Line,weekday,3,244,2.697,0.0,9.016
 BMT,Blue Mountains Line,weekday,4,333,1.547,0.0,7.808
 BMT,Blue Mountains Line,weekday,5,517,0.511,0.0,2.321
-BMT,Blue Mountains Line,weekday,6,708,0.24,0.0,0.141
-BMT,Blue Mountains Line,weekday,7,786,0.47,0.0,1.399
-BMT,Blue Mountains Line,weekday,8,755,1.043,0.0,4.901
-BMT,Blue Mountains Line,weekday,9,628,1.561,0.35,9.554
+BMT,Blue Mountains Line,weekday,6,706,0.241,0.0,0.142
+BMT,Blue Mountains Line,weekday,7,774,0.477,0.0,1.421
+BMT,Blue Mountains Line,weekday,8,780,1.072,0.0,5.0
+BMT,Blue Mountains Line,weekday,9,696,1.592,0.292,9.483
 BMT,Blue Mountains Line,weekday,10,604,2.026,0.483,15.894
 BMT,Blue Mountains Line,weekday,11,524,1.624,0.0,9.733
 BMT,Blue Mountains Line,weekday,12,438,0.635,0.0,0.685
@@ -54,9 +54,9 @@ CCN,Central Coast & Newcastle Line,weekday,3,303,1.736,0.233,10.561
 CCN,Central Coast & Newcastle Line,weekday,4,572,1.228,0.0,8.392
 CCN,Central Coast & Newcastle Line,weekday,5,1026,1.304,0.0,8.577
 CCN,Central Coast & Newcastle Line,weekday,6,1390,0.974,0.0,3.813
-CCN,Central Coast & Newcastle Line,weekday,7,1541,1.193,0.0,5.84
-CCN,Central Coast & Newcastle Line,weekday,8,1319,1.515,0.0,8.264
-CCN,Central Coast & Newcastle Line,weekday,9,1035,1.861,0.45,11.304
+CCN,Central Coast & Newcastle Line,weekday,7,1536,1.196,0.0,5.859
+CCN,Central Coast & Newcastle Line,weekday,8,1355,1.54,0.0,8.192
+CCN,Central Coast & Newcastle Line,weekday,9,1130,2.571,0.467,13.009
 CCN,Central Coast & Newcastle Line,weekday,10,990,2.161,0.558,15.253
 CCN,Central Coast & Newcastle Line,weekday,11,990,2.787,0.75,19.798
 CCN,Central Coast & Newcastle Line,weekday,12,936,2.85,0.867,18.162
@@ -112,8 +112,8 @@ NRC,NSW TrainLink North Coast Train Services,weekday,4,14,7.371,0.0,14.286
 NRC,NSW TrainLink North Coast Train Services,weekday,5,40,16.098,11.383,57.5
 NRC,NSW TrainLink North Coast Train Services,weekday,6,89,17.102,8.75,50.562
 NRC,NSW TrainLink North Coast Train Services,weekday,7,85,17.152,0.0,30.588
-NRC,NSW TrainLink North Coast Train Services,weekday,8,59,4.536,0.0,5.085
-NRC,NSW TrainLink North Coast Train Services,weekday,9,6,3.825,4.533,0.0
+NRC,NSW TrainLink North Coast Train Services,weekday,8,62,5.734,0.0,9.677
+NRC,NSW TrainLink North Coast Train Services,weekday,9,12,38.579,27.117,50.0
 NRC,NSW TrainLink North Coast Train Services,weekday,10,7,0.136,0.0,0.0
 NRC,NSW TrainLink North Coast Train Services,weekday,11,30,3.055,0.0,13.333
 NRC,NSW TrainLink North Coast Train Services,weekday,12,30,2.815,2.575,13.333
@@ -145,8 +145,8 @@ NRC,NSW TrainLink North Coast Train Services,weekend,19,21,36.184,39.35,95.238
 NRC,NSW TrainLink North Coast Train Services,weekend,20,24,45.128,50.133,100.0
 NRC,NSW TrainLink North Coast Train Services,weekend,21,12,79.547,65.0,83.333
 NRC,NSW TrainLink North Coast Train Services,weekend,22,5,0.0,0.0,0.0
-NRW,NSW TrainLink North Western Train Services,weekday,8,39,0.821,0.0,2.564
-NRW,NSW TrainLink North Western Train Services,weekday,9,52,0.286,0.0,0.0
+NRW,NSW TrainLink North Western Train Services,weekday,8,42,0.762,0.0,2.381
+NRW,NSW TrainLink North Western Train Services,weekday,9,58,0.282,0.0,0.0
 NRW,NSW TrainLink North Western Train Services,weekday,10,53,3.849,1.333,33.962
 NRW,NSW TrainLink North Western Train Services,weekday,11,26,5.762,3.483,38.462
 NRW,NSW TrainLink North Western Train Services,weekday,15,64,7.533,0.1,35.938
@@ -169,8 +169,8 @@ SCO,South Coast Line,weekday,4,651,0.914,0.0,2.611
 SCO,South Coast Line,weekday,5,985,0.649,0.0,1.827
 SCO,South Coast Line,weekday,6,1087,0.497,0.0,1.104
 SCO,South Coast Line,weekday,7,970,0.642,0.0,1.34
-SCO,South Coast Line,weekday,8,875,0.665,0.0,1.829
-SCO,South Coast Line,weekday,9,767,1.139,0.217,3.39
+SCO,South Coast Line,weekday,8,906,0.654,0.0,1.766
+SCO,South Coast Line,weekday,9,831,1.065,0.1,3.129
 SCO,South Coast Line,weekday,10,759,2.004,0.533,10.013
 SCO,South Coast Line,weekday,11,698,2.098,0.35,9.456
 SCO,South Coast Line,weekday,12,635,2.6,1.217,13.386
@@ -214,10 +214,10 @@ SHL,Southern Highlands Line,weekday,1,21,3.863,0.8,9.524
 SHL,Southern Highlands Line,weekday,2,1,0.8,0.8,0.0
 SHL,Southern Highlands Line,weekday,4,21,2.059,1.75,9.524
 SHL,Southern Highlands Line,weekday,5,78,1.133,0.0,6.41
-SHL,Southern Highlands Line,weekday,6,81,3.221,0.0,19.753
-SHL,Southern Highlands Line,weekday,7,89,4.015,1.233,39.326
-SHL,Southern Highlands Line,weekday,8,67,3.134,0.0,22.388
-SHL,Southern Highlands Line,weekday,9,63,5.185,0.0,25.397
+SHL,Southern Highlands Line,weekday,6,74,3.459,0.0,21.622
+SHL,Southern Highlands Line,weekday,7,74,4.681,4.775,47.297
+SHL,Southern Highlands Line,weekday,8,61,3.369,0.0,24.59
+SHL,Southern Highlands Line,weekday,9,76,7.922,0.817,30.263
 SHL,Southern Highlands Line,weekday,10,89,6.74,4.767,48.315
 SHL,Southern Highlands Line,weekday,11,79,3.243,1.983,25.316
 SHL,Southern Highlands Line,weekday,12,50,2.63,0.0,28.0
@@ -259,7 +259,8 @@ STH,NSW TrainLink Southern Train Services,weekday,4,12,4.383,3.8,50.0
 STH,NSW TrainLink Southern Train Services,weekday,5,12,2.675,2.3,25.0
 STH,NSW TrainLink Southern Train Services,weekday,6,82,2.467,0.0,12.195
 STH,NSW TrainLink Southern Train Services,weekday,7,160,15.268,0.0,24.375
-STH,NSW TrainLink Southern Train Services,weekday,8,48,23.871,5.425,50.0
+STH,NSW TrainLink Southern Train Services,weekday,8,51,22.568,3.1,47.059
+STH,NSW TrainLink Southern Train Services,weekday,9,6,0.55,0.55,0.0
 STH,NSW TrainLink Southern Train Services,weekday,10,46,5.311,3.217,39.13
 STH,NSW TrainLink Southern Train Services,weekday,11,80,8.144,1.283,42.5
 STH,NSW TrainLink Southern Train Services,weekday,12,44,0.758,0.0,4.545
@@ -297,10 +298,10 @@ T1,T1 North Shore Line,weekday,2,8,2.05,1.95,0.0
 T1,T1 North Shore Line,weekday,3,86,0.676,0.0,3.488
 T1,T1 North Shore Line,weekday,4,409,1.137,0.0,3.178
 T1,T1 North Shore Line,weekday,5,768,0.598,0.0,1.432
-T1,T1 North Shore Line,weekday,6,989,0.262,0.0,0.101
-T1,T1 North Shore Line,weekday,7,1379,0.344,0.0,0.653
-T1,T1 North Shore Line,weekday,8,1610,0.953,0.083,3.168
-T1,T1 North Shore Line,weekday,9,1270,1.973,0.533,4.961
+T1,T1 North Shore Line,weekday,6,987,0.263,0.0,0.101
+T1,T1 North Shore Line,weekday,7,1373,0.346,0.0,0.655
+T1,T1 North Shore Line,weekday,8,1660,0.934,0.067,3.072
+T1,T1 North Shore Line,weekday,9,1360,1.85,0.383,4.706
 T1,T1 North Shore Line,weekday,10,929,1.36,0.267,4.629
 T1,T1 North Shore Line,weekday,11,929,1.214,0.233,5.274
 T1,T1 North Shore Line,weekday,12,903,1.073,0.1,5.648
@@ -347,8 +348,8 @@ T1,T1 Western Line,weekday,4,468,0.168,0.0,0.427
 T1,T1 Western Line,weekday,5,964,0.267,0.0,0.104
 T1,T1 Western Line,weekday,6,1365,0.337,0.0,0.513
 T1,T1 Western Line,weekday,7,1733,0.327,0.0,0.519
-T1,T1 Western Line,weekday,8,1853,0.622,0.0,1.133
-T1,T1 Western Line,weekday,9,1391,1.163,0.167,5.248
+T1,T1 Western Line,weekday,8,1907,0.612,0.0,1.101
+T1,T1 Western Line,weekday,9,1506,1.086,0.133,4.847
 T1,T1 Western Line,weekday,10,1093,1.235,0.233,6.313
 T1,T1 Western Line,weekday,11,1100,1.077,0.167,4.818
 T1,T1 Western Line,weekday,12,1063,1.225,0.3,5.927
@@ -395,8 +396,8 @@ T2,T2 Leppington & Inner West Line,weekday,4,779,0.053,0.0,0.0
 T2,T2 Leppington & Inner West Line,weekday,5,1365,0.141,0.0,0.44
 T2,T2 Leppington & Inner West Line,weekday,6,1794,0.254,0.0,1.226
 T2,T2 Leppington & Inner West Line,weekday,7,2100,0.234,0.0,1.238
-T2,T2 Leppington & Inner West Line,weekday,8,2218,0.198,0.0,0.676
-T2,T2 Leppington & Inner West Line,weekday,9,1772,0.411,0.0,1.806
+T2,T2 Leppington & Inner West Line,weekday,8,2278,0.197,0.0,0.658
+T2,T2 Leppington & Inner West Line,weekday,9,1886,0.395,0.0,1.697
 T2,T2 Leppington & Inner West Line,weekday,10,1587,0.895,0.0,4.726
 T2,T2 Leppington & Inner West Line,weekday,11,1590,1.123,0.0,6.478
 T2,T2 Leppington & Inner West Line,weekday,12,1544,1.043,0.0,5.829
@@ -443,8 +444,8 @@ T3,T3 Liverpool & Inner West Line,weekday,4,167,0.074,0.0,0.0
 T3,T3 Liverpool & Inner West Line,weekday,5,315,0.059,0.0,0.0
 T3,T3 Liverpool & Inner West Line,weekday,6,423,0.059,0.0,0.0
 T3,T3 Liverpool & Inner West Line,weekday,7,632,0.122,0.0,0.0
-T3,T3 Liverpool & Inner West Line,weekday,8,512,0.184,0.0,0.195
-T3,T3 Liverpool & Inner West Line,weekday,9,345,0.192,0.0,0.29
+T3,T3 Liverpool & Inner West Line,weekday,8,536,0.179,0.0,0.187
+T3,T3 Liverpool & Inner West Line,weekday,9,391,0.177,0.0,0.256
 T3,T3 Liverpool & Inner West Line,weekday,10,337,0.519,0.0,3.264
 T3,T3 Liverpool & Inner West Line,weekday,11,338,0.917,0.0,6.509
 T3,T3 Liverpool & Inner West Line,weekday,12,322,0.558,0.0,2.484
@@ -490,9 +491,9 @@ T4,T4 Eastern Suburbs & Illawarra Line,weekday,3,71,0.262,0.0,0.0
 T4,T4 Eastern Suburbs & Illawarra Line,weekday,4,471,0.195,0.0,0.212
 T4,T4 Eastern Suburbs & Illawarra Line,weekday,5,981,0.359,0.0,0.102
 T4,T4 Eastern Suburbs & Illawarra Line,weekday,6,1509,0.519,0.0,1.988
-T4,T4 Eastern Suburbs & Illawarra Line,weekday,7,2052,0.824,0.0,3.996
-T4,T4 Eastern Suburbs & Illawarra Line,weekday,8,2468,0.883,0.133,3.323
-T4,T4 Eastern Suburbs & Illawarra Line,weekday,9,2027,1.922,0.25,8.485
+T4,T4 Eastern Suburbs & Illawarra Line,weekday,7,2046,0.827,0.0,4.008
+T4,T4 Eastern Suburbs & Illawarra Line,weekday,8,2522,0.866,0.133,3.251
+T4,T4 Eastern Suburbs & Illawarra Line,weekday,9,2141,1.827,0.2,8.034
 T4,T4 Eastern Suburbs & Illawarra Line,weekday,10,1522,2.702,0.733,11.367
 T4,T4 Eastern Suburbs & Illawarra Line,weekday,11,1348,2.74,1.4,13.724
 T4,T4 Eastern Suburbs & Illawarra Line,weekday,12,1358,2.141,0.717,11.487
@@ -539,8 +540,8 @@ T5,T5 Cumberland Line,weekday,4,106,0.125,0.0,0.0
 T5,T5 Cumberland Line,weekday,5,180,0.185,0.0,0.0
 T5,T5 Cumberland Line,weekday,6,398,0.195,0.0,0.251
 T5,T5 Cumberland Line,weekday,7,552,0.339,0.0,2.899
-T5,T5 Cumberland Line,weekday,8,496,0.248,0.0,0.403
-T5,T5 Cumberland Line,weekday,9,468,0.554,0.0,2.778
+T5,T5 Cumberland Line,weekday,8,514,0.256,0.0,0.389
+T5,T5 Cumberland Line,weekday,9,504,0.522,0.0,2.579
 T5,T5 Cumberland Line,weekday,10,452,0.69,0.0,2.655
 T5,T5 Cumberland Line,weekday,11,436,2.415,0.0,7.339
 T5,T5 Cumberland Line,weekday,12,407,0.945,0.0,4.914
@@ -587,8 +588,8 @@ T6,T6 Lidcombe & Bankstown Line,weekday,4,272,0.129,0.0,0.0
 T6,T6 Lidcombe & Bankstown Line,weekday,5,292,0.133,0.0,0.342
 T6,T6 Lidcombe & Bankstown Line,weekday,6,296,0.105,0.0,0.0
 T6,T6 Lidcombe & Bankstown Line,weekday,7,306,0.18,0.0,0.0
-T6,T6 Lidcombe & Bankstown Line,weekday,8,302,0.263,0.0,0.993
-T6,T6 Lidcombe & Bankstown Line,weekday,9,295,0.099,0.0,0.0
+T6,T6 Lidcombe & Bankstown Line,weekday,8,315,0.257,0.0,0.952
+T6,T6 Lidcombe & Bankstown Line,weekday,9,322,0.095,0.0,0.0
 T6,T6 Lidcombe & Bankstown Line,weekday,10,298,0.117,0.0,0.671
 T6,T6 Lidcombe & Bankstown Line,weekday,11,300,0.176,0.0,1.333
 T6,T6 Lidcombe & Bankstown Line,weekday,12,298,0.114,0.0,0.0
@@ -634,8 +635,8 @@ T7,T7 Olympic Park Line,weekday,4,48,0.092,0.0,0.0
 T7,T7 Olympic Park Line,weekday,5,119,0.649,0.167,0.0
 T7,T7 Olympic Park Line,weekday,6,159,0.425,0.117,0.0
 T7,T7 Olympic Park Line,weekday,7,157,0.305,0.183,0.0
-T7,T7 Olympic Park Line,weekday,8,156,0.363,0.183,0.0
-T7,T7 Olympic Park Line,weekday,9,149,0.349,0.117,0.0
+T7,T7 Olympic Park Line,weekday,8,162,0.352,0.183,0.0
+T7,T7 Olympic Park Line,weekday,9,161,0.333,0.117,0.0
 T7,T7 Olympic Park Line,weekday,10,156,0.594,0.15,0.0
 T7,T7 Olympic Park Line,weekday,11,170,0.749,0.25,1.176
 T7,T7 Olympic Park Line,weekday,12,170,0.666,0.2,0.588
@@ -680,8 +681,8 @@ T8,T8 Airport & South Line,weekday,4,725,0.125,0.0,0.0
 T8,T8 Airport & South Line,weekday,5,1361,0.114,0.0,0.294
 T8,T8 Airport & South Line,weekday,6,1766,0.212,0.0,0.566
 T8,T8 Airport & South Line,weekday,7,1984,0.22,0.0,0.958
-T8,T8 Airport & South Line,weekday,8,1749,0.343,0.0,1.258
-T8,T8 Airport & South Line,weekday,9,1514,0.435,0.0,1.915
+T8,T8 Airport & South Line,weekday,8,1832,0.332,0.0,1.201
+T8,T8 Airport & South Line,weekday,9,1681,0.404,0.0,1.725
 T8,T8 Airport & South Line,weekday,10,1475,0.347,0.0,0.814
 T8,T8 Airport & South Line,weekday,11,1560,0.952,0.0,4.167
 T8,T8 Airport & South Line,weekday,12,1508,0.909,0.0,5.504
@@ -728,8 +729,8 @@ T9,T9 Northern Line,weekday,4,418,0.208,0.0,0.239
 T9,T9 Northern Line,weekday,5,948,0.314,0.0,0.316
 T9,T9 Northern Line,weekday,6,1035,0.221,0.0,0.097
 T9,T9 Northern Line,weekday,7,1245,0.447,0.0,0.562
-T9,T9 Northern Line,weekday,8,1365,0.666,0.0,1.612
-T9,T9 Northern Line,weekday,9,1041,0.952,0.1,2.978
+T9,T9 Northern Line,weekday,8,1410,0.68,0.0,1.702
+T9,T9 Northern Line,weekday,9,1131,0.907,0.05,2.829
 T9,T9 Northern Line,weekday,10,965,0.911,0.083,3.834
 T9,T9 Northern Line,weekday,11,1011,0.948,0.167,2.77
 T9,T9 Northern Line,weekday,12,959,0.592,0.0,1.46
@@ -771,8 +772,8 @@ T9,T9 Northern Line,weekend,23,249,0.101,0.0,0.0
 WST,NSW TrainLink Western Train Services,weekday,5,4,0.0,0.0,0.0
 WST,NSW TrainLink Western Train Services,weekday,6,50,0.038,0.0,0.0
 WST,NSW TrainLink Western Train Services,weekday,7,74,0.425,0.0,2.703
-WST,NSW TrainLink Western Train Services,weekday,8,71,2.855,2.1,19.718
-WST,NSW TrainLink Western Train Services,weekday,9,50,4.124,3.008,36.0
+WST,NSW TrainLink Western Train Services,weekday,8,74,2.743,2.042,18.919
+WST,NSW TrainLink Western Train Services,weekday,9,56,3.682,2.625,32.143
 WST,NSW TrainLink Western Train Services,weekday,10,11,4.221,3.9,36.364
 WST,NSW TrainLink Western Train Services,weekday,11,18,1.567,0.0,11.111
 WST,NSW TrainLink Western Train Services,weekday,12,13,0.204,0.0,0.0
