@@ -61,7 +61,7 @@ class Logger(unittest.TestCase):
         stop.arrival.ClearField("delay")
         stop.arrival.time = 123
         stop.departure.delay = 0
-        self.assertEqual(next(logger.parse(feed.SerializeToString()))[-2:], (None, 0))
+        self.assertEqual(next(logger.parse(feed.SerializeToString()))[4:6], (None, 0))
 
     def test_parse_keeps_next_stop_only(self):
         rows = list(logger.parse(logger.fake_feed()))
@@ -86,7 +86,7 @@ def readings(n_slots=40, trips=("t1", "t2"), every=60, wobble=False):
     for k in range(n_slots * 600 // every):
         for i, trip in enumerate(trips):
             rows.append((start + k * every, trip, "T1" if i == 0 else "T4", "s", 1, 60 * (i + 1) + (k % 7 * 10 if wobble else 0), None))
-    return pd.DataFrame(rows, columns=logger.HEADER)
+    return pd.DataFrame(rows, columns=logger.HEADER[:7])
 
 
 class DataIO(unittest.TestCase):
@@ -114,12 +114,12 @@ class DataIO(unittest.TestCase):
     def test_stop_ids_match_whether_they_load_as_text_or_numbers(self):
         # pandas reads an all-number file as ints and a mixed one as text
         rows = [(t, "ghost", "R", 214074 if t % 1200 else "214074", 0, 2716, None) for t in range(0, 4 * 3600, 600)]
-        self.assertEqual(len(tidy(pd.DataFrame(rows, columns=logger.HEADER), routes=None)), 0)
+        self.assertEqual(len(tidy(pd.DataFrame(rows, columns=logger.HEADER[:7]), routes=None)), 0)
 
     def test_row_order_does_not_change_the_result(self):
         # same train, same moment, two different delays
         rows = pd.DataFrame([(600, "a", "R", "S1", 1, 60, None), (600, "a", "R", "S2", 2, 300, None),
-                             (600, "b", "R", "S1", 1, 0, None)], columns=logger.HEADER)
+                             (600, "b", "R", "S1", 1, 0, None)], columns=logger.HEADER[:7])
         one, two = tidy(rows, routes=None), tidy(rows.iloc[::-1], routes=None)
         pd.testing.assert_frame_equal(one, two)
 
@@ -153,7 +153,7 @@ class Suspect(unittest.TestCase):
     def rows(self, delay, hours):
         start = 1797000000
         return pd.DataFrame([(start + k * 600, "t1", "T1", "s", 0, delay, None) for k in range(hours * 6 + 1)],
-                            columns=logger.HEADER)
+                            columns=logger.HEADER[:7])
 
     def test_an_on_time_train_stuck_at_one_stop_for_hours_is_dropped(self):
         self.assertEqual(len(tidy(self.rows(0, 3), routes=None)), 0)
@@ -255,6 +255,65 @@ class Ahead(unittest.TestCase):
         self.assertLess(s["model"]["mae"], s["same_as_now"]["mae"])
         self.assertLess(s["same_as_now"]["mae"], s["on_time"]["mae"])
 
+
+def night_shift(parked_until):
+    """three days of moving trains, and one that pulls up at 22:50 on the first night and sits there"""
+    rows = []
+
+    def add(trip, when, stop, delay):
+        rows.append((int(when.timestamp()), trip, "T1", stop, 1, delay, None))
+
+    for day in (12, 13, 14):
+        start = pd.Timestamp(f"2026-12-{day} 08:00", tz="Australia/Sydney")
+        for i in range(8):
+            for k in range(12):
+                add(f"{day}-{i}", start + pd.Timedelta(minutes=10 * k), f"s{k}", 60 * (i % 4 + k))
+    first = pd.Timestamp("2026-12-12 22:40", tz="Australia/Sydney")
+    add("parked", first, "a", 600)
+    for when in pd.date_range(first + pd.Timedelta(minutes=10),
+                              pd.Timestamp(parked_until, tz="Australia/Sydney"), freq="10min"):
+        add("parked", when, "b", 600)
+    return pd.DataFrame(rows, columns=logger.HEADER[:7])
+
+class Cutoff(unittest.TestCase):
+    # at midnight on the 13th the parked train had only sat for an hour, so it still counts
+    def frame(self, parked_until):
+        return build(tidy(night_shift(parked_until), routes=None, keep_stuck=True), pd.DataFrame())
+
+    def test_later_readings_cannot_change_an_earlier_training_set(self):
+        import model
+        real, got = model.guesses, []
+        for until in ("2026-12-12 23:50", "2026-12-13 03:00"):
+            seen = []
+            with mock.patch.object(model, "guesses", lambda train, test: seen.append(train) or real(train, test)):
+                evaluate(self.frame(until))
+            got.append(seen[0][["trip_id", "polled_at", "stop_id", "delay_min"]].reset_index(drop=True))
+        self.assertIn("parked", set(got[0].trip_id))
+        pd.testing.assert_frame_equal(got[0], got[1])
+
+    def test_the_minutes_ahead_training_sets_cannot_change_either(self):
+        import model
+        real, got = model.HistGradientBoostingRegressor.fit, []
+        for until in ("2026-12-12 23:50", "2026-12-13 03:00"):
+            sizes = []
+
+            def spy(self, x, y):
+                sizes.append(len(x))
+                return real(self, x, y)
+
+            with mock.patch.object(model.HistGradientBoostingRegressor, "fit", spy):
+                evaluate_ahead(self.frame(until))
+            got.append(sizes)
+        # every other fit is the one for the 13th. by the 14th the longer data really does show
+        # a stuck train, so that training set is allowed to differ
+        self.assertEqual(got[0][::2], got[1][::2])
+
+    def test_a_train_that_ended_up_stuck_is_still_left_out_of_the_scoring(self):
+        import model
+        real, got = model.guesses, []
+        with mock.patch.object(model, "guesses", lambda train, test: got.append(test) or real(train, test)):
+            evaluate(self.frame("2026-12-13 03:00"))
+        self.assertNotIn("parked", set(pd.concat(got).trip_id))
 
 class App(unittest.TestCase):
     def test_shows_the_minutes_ahead_table(self):

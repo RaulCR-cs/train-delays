@@ -2,8 +2,10 @@
 
   python model.py
 
-each row is one train in one 10 min slot. each of the last 7 days gets predicted using only the
-days before it, so nothing is ever tested on a day it trained on.
+each row is one train in one 10 min slot. each of the last 7 days gets predicted using only what
+had been logged when that day started, so nothing is ever tested on a day it trained on. a train
+only drops out of training once it had already sat stuck for 2 hours by then. the readings being
+scored are cleaned with hindsight, the same as the charts.
 
 four guesses, all scored on the same readings:
   on_time      every train is on time
@@ -60,6 +62,8 @@ def score(actual: pd.Series, guess: pd.Series) -> dict:
         "rmse": round(float((miss ** 2).mean() ** 0.5), 3),
         "late_caught_pct": round(float(called[late].mean() * 100), 1) if late.any() else None,
         "late_wrong_pct": round(float((~late)[called].mean() * 100), 1) if called.any() else None,
+        "late_calls": int(called.sum()),
+        "late_right": int((called & late).sum()),
     }
 
 
@@ -76,10 +80,21 @@ def guesses(train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
     }, index=test.index)
 
 
+def known_by(df: pd.DataFrame, day) -> pd.DataFrame:
+    """what you had when that day started, cleaned the way you could have cleaned it then"""
+    cutoff = pd.Timestamp(day).tz_localize("Australia/Sydney").timestamp()
+    df = df[df.polled_at < cutoff]
+    return df[~(df.stuck_at < cutoff)] if "stuck_at" in df else df
+
+def settled(df: pd.DataFrame) -> pd.DataFrame:
+    """what's left once the whole run has been seen. this is what gets scored"""
+    return df[df.stuck_at.isna()] if "stuck_at" in df else df
+
 def evaluate(df: pd.DataFrame) -> dict:
-    day = df.time.dt.date
+    seen = settled(df)
+    day = seen.time.dt.date
     days = sorted(day.unique())[1:][-TEST_DAYS:]
-    g = pd.concat([guesses(df[day < d], df[day == d]) for d in days])
+    g = pd.concat([guesses(known_by(df, d), seen[day == d]) for d in days])
     test = df.loc[g.index]
     return {
         "test_days": len(days), "test_rows": int(len(test)),
@@ -91,8 +106,9 @@ def evaluate(df: pd.DataFrame) -> dict:
 
 def ahead_pairs(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
     """readings from trains on the move, next to how late the same train is later"""
-    df = df.assign(day=df.time.dt.date, slot=df.polled_at // 600,
-                   line_code=df.line_name.astype("category").cat.codes)
+    if "line_code" not in df:
+        df = df.assign(line_code=df.line_name.astype("category").cat.codes)
+    df = df.assign(day=df.time.dt.date, slot=df.polled_at // 600)
     same = ["trip_id", "day", "slot"]
     before = df[same + ["delay_min", "stop_id"]].rename(columns={"delay_min": "before", "stop_id": "stop_before"})
     later = df[same + ["delay_min"]].rename(columns={"delay_min": "later"})
@@ -104,12 +120,14 @@ def ahead_pairs(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
 
 def evaluate_ahead(df: pd.DataFrame) -> dict:
     out = {}
+    # number the lines once, so a training set with a line missing still agrees with the test set
+    df = df.assign(line_code=df.line_name.astype("category").cat.codes)
     for minutes in AHEAD:
-        p = ahead_pairs(df, minutes)
+        p = ahead_pairs(settled(df), minutes)
         days = sorted(p.day.unique())[1:][-TEST_DAYS:]
         got = []
         for d in days:
-            train, test = p[p.day < d], p[p.day == d]
+            train, test = ahead_pairs(known_by(df, d), minutes), p[p.day == d]
             m = HistGradientBoostingRegressor(loss="absolute_error", max_iter=200, learning_rate=0.05,
                                               categorical_features=[0], random_state=0)
             m.fit(train[AHEAD_FEATURES], train.later - train.delay_min)
@@ -125,7 +143,7 @@ def evaluate_ahead(df: pd.DataFrame) -> dict:
 
 
 def main():
-    df = build(load_readings(), weather.load_forecasts())
+    df = build(load_readings(keep_stuck=True), weather.load_forecasts())
     if df.time.dt.date.nunique() < 2 or len(df) < 500:
         raise SystemExit("Not enough readings yet to train anything.")
     r = evaluate(df)

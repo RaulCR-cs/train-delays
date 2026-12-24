@@ -24,6 +24,7 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
+      - run: echo "DATA_REV=$(git -C store rev-parse --short HEAD)" >> "$GITHUB_ENV"
       - run: python weather.py
       - run: python analyze.py
       - run: python model.py

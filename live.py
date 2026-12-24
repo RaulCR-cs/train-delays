@@ -5,9 +5,8 @@ import pandas as pd
 import requests
 from google.transit import gtfs_realtime_pb2
 
+from data_io import COLUMNS, MIXED_UP, as_live
 from logger import URL, parse
-
-STALE = 15 * 60  # a train that hasn't updated in this long is probably stuck in the feed
 
 
 def snapshot(key: str, routes="routes.csv") -> pd.DataFrame:
@@ -26,13 +25,11 @@ def label(line, line_name):
 
 def trains(raw: bytes, routes="routes.csv") -> pd.DataFrame:
     feed = gtfs_realtime_pb2.FeedMessage(); feed.ParseFromString(raw)
-    fresh = {e.trip_update.trip.trip_id for e in feed.entity if e.HasField("trip_update")
-             and (not e.trip_update.timestamp or feed.header.timestamp - e.trip_update.timestamp <= STALE)}
-    cols = ["trip_id", "route_id", "stop_id", "stop_seq", "arrival_delay", "departure_delay"]
-    df = pd.DataFrame(list(parse(raw)), columns=cols)
-    df = df[df.trip_id.isin(fresh)].copy()
-    df["delay_min"] = df.arrival_delay.fillna(df.departure_delay) / 60
-    df = df[df.delay_min.notna()].drop_duplicates("trip_id")
+    df = pd.DataFrame(list(parse(raw)), columns=COLUMNS[1:])
+    df["polled_at"] = feed.header.timestamp
+    df = as_live(df).copy()
+    df["delay_min"] = pd.to_numeric(df.arrival_delay.fillna(df.departure_delay)) / 60
+    df = df[df.delay_min.notna() & (df.delay_min.abs() <= MIXED_UP)].drop_duplicates("trip_id")
     if os.path.exists(routes):
         df = df.merge(pd.read_csv(routes), on="route_id", how="left")
         df = df[df.line.notna()]

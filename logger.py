@@ -26,7 +26,9 @@ DB = "delays.db"
 def init(db):
     db.execute("""CREATE TABLE IF NOT EXISTS delays (
         polled_at INTEGER, trip_id TEXT, route_id TEXT, stop_id TEXT, stop_seq INTEGER,
-        arrival_delay INTEGER, departure_delay INTEGER)""")
+        arrival_delay INTEGER, departure_delay INTEGER, updated_at INTEGER)""")
+    if "updated_at" not in [c[1] for c in db.execute("PRAGMA table_info(delays)")]:  # a db from before
+        db.execute("ALTER TABLE delays ADD COLUMN updated_at INTEGER")
 
 def fake_feed():
     f = gtfs_realtime_pb2.FeedMessage(); f.header.gtfs_realtime_version = "2.0"; f.header.timestamp = int(time.time())
@@ -45,20 +47,25 @@ def parse(raw, all_stops=False):
         for st in tu.stop_time_update:
             yield (tu.trip.trip_id, tu.trip.route_id, st.stop_id, st.stop_sequence,
                    st.arrival.delay if st.arrival.HasField("delay") else None,
-                   st.departure.delay if st.departure.HasField("delay") else None)
+                   st.departure.delay if st.departure.HasField("delay") else None,
+                   tu.timestamp)  # when the train last reported, 0 if the feed doesn't say
             if not all_stops: break  # the first listed stop is the next one
 
-HEADER = ["polled_at", "trip_id", "route_id", "stop_id", "stop_seq", "arrival_delay", "departure_delay"]
+HEADER = ["polled_at", "trip_id", "route_id", "stop_id", "stop_seq", "arrival_delay", "departure_delay", "updated_at"]
 
 def save_csv(rows, folder, now):
     """append to one CSV per sydney day, e.g. store/data/2026-12-12.csv"""
     os.makedirs(folder, exist_ok=True)
     day = datetime.fromtimestamp(now, ZoneInfo("Australia/Sydney")).strftime("%Y-%m-%d")
-    path = os.path.join(folder, f"{day}.csv"); new = not os.path.exists(path)
+    path = os.path.join(folder, f"{day}.csv"); new = not os.path.exists(path) or not os.path.getsize(path)
+    columns = HEADER
+    if not new:
+        with open(path, newline="") as f:
+            columns = next(csv.reader(f))  # a file keeps the columns it started with
     with open(path, "a", newline="") as f:
         w = csv.writer(f)
         if new: w.writerow(HEADER)
-        w.writerows(rows)
+        w.writerows(row[:len(columns)] for row in rows)
     return path
 
 def fetch_feed(key, attempts):
@@ -88,7 +95,7 @@ def poll(db, key, demo, all_stops=False, csv_dir=None, attempts=1):
     if csv_dir:
         save_csv(rows, csv_dir, now)
     else:
-        db.executemany("INSERT INTO delays VALUES (?,?,?,?,?,?,?)", rows); db.commit()
+        db.executemany("INSERT INTO delays VALUES (?,?,?,?,?,?,?,?)", rows); db.commit()
     return len(rows)
 
 def main():

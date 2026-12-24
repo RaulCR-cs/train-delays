@@ -13,7 +13,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from data_io import interval_count
+from data_io import USUAL_DAYS, interval_count, usual_rows
 from live import label as line_label, snapshot
 
 HERE = Path(__file__).parent
@@ -36,11 +36,17 @@ def load():
     hourly = pd.read_csv(HERE / "summary/hourly.csv", parse_dates=["hour_start"])
     meta = json.loads((HERE / "summary/meta.json").read_text())
     model_path = HERE / "summary/model.json"
-    model = json.loads(model_path.read_text()) if model_path.exists() else None
-    return lh, hourly, meta, model
+    model = None
+    if model_path.exists():
+        with model_path.open(encoding="utf-8") as f:
+            model = json.load(f)
+    usual_path = HERE / "summary/usual.csv"
+    columns = ["line", "day_type", "hour", "readings", "days", "avg_delay_min", "late_5min_pct"]
+    usual = pd.read_csv(usual_path) if usual_path.exists() else pd.DataFrame(columns=columns)
+    return lh, hourly, meta, model, usual
 
 
-lh, hourly, meta, model = load()
+lh, hourly, meta, model, history = load()
 first, last = pd.Timestamp(meta["first"]), pd.Timestamp(meta["last"])
 
 st.caption("Raahul Chatupa's projects: [Casino lab](https://raulcr-cs.github.io/casino-lab/), "
@@ -55,6 +61,8 @@ st.title("Sydney Trains delays")
 total_slots = interval_count(first, last)
 st.markdown(f"**{meta['readings']:,} readings** from Transport for NSW. "
             f"The latest reading was at **{last:%H:%M on %d %b %Y}** Sydney time.")
+if meta.get("data_rev"):
+    st.caption(f"These numbers come from data version {meta['data_rev']}.")
 st.caption(f"From {first:%H:%M on %d %b %Y}, the feed recorded trains in "
            f"{meta['slots']:,} of {total_slots:,} ten-minute intervals. "
            "Gaps just mean nothing got logged then.")
@@ -77,13 +85,12 @@ def live_trains(key):
     return snapshot(key, HERE / "routes.csv"), pd.Timestamp.now(tz="Australia/Sydney")
 
 
-def usual(hour, day_type):
-    """what the logged history says for this hour, over every line"""
-    h = lh[(lh.hour == hour) & (lh.day_type == day_type)]
-    if h.readings.sum() == 0:
+def overall_usual(rows):
+    """average delay and share 5+ late over every line with enough history"""
+    w = rows.readings.sum()
+    if not w:
         return None, None
-    w = h.readings.sum()
-    return (h.avg_delay_min * h.readings).sum() / w, (h.late_5min_pct * h.readings).sum() / w
+    return (rows.avg_delay_min * rows.readings).sum() / w, (rows.late_5min_pct * rows.readings).sum() / w
 
 
 @st.fragment(run_every="60s")
@@ -98,7 +105,8 @@ def right_now(key):
         return
     day_type = "weekend" if at.dayofweek >= 5 else "weekday"
     avg, late = now_df.delay_min.mean(), (now_df.delay_min >= 5).mean() * 100
-    u_avg, u_late = usual(at.hour, day_type)
+    normal = usual_rows(history, at.hour, day_type)
+    u_avg, u_late = overall_usual(normal)
     m1, m2, m3 = st.columns(3)
     m1.metric("Trains running", f"{len(now_df):,}", border=True)
     m2.metric("Average delay", f"{avg:.1f} min", border=True,
@@ -109,9 +117,7 @@ def right_now(key):
     by_line = (now_df.groupby("line").agg(now=("delay_min", "mean"), trains=("delay_min", "size"),
                                           line_name=("line_name", lambda s: " and ".join(sorted(s.unique())))).reset_index())
     by_line = by_line[by_line.trains >= 3]
-    ref = lh[(lh.hour == at.hour) & (lh.day_type == day_type)].assign(w=lambda d: d.avg_delay_min * d.readings)
-    ref = ref.groupby("line")[["w", "readings"]].sum()
-    ref = (ref.w / ref.readings)[ref.readings >= 30].rename("usual")  # too few readings is just noise
+    ref = normal.set_index("line").avg_delay_min.astype(float).rename("usual")
     by_line = by_line.merge(ref, left_on="line", right_index=True, how="left")
     by_line["label"] = list(map(line_label, by_line.line, by_line.line_name))
     if not by_line.empty:
@@ -123,10 +129,17 @@ def right_now(key):
                      alt.Tooltip("usual:Q", format=".1f", title="usual, min"), "trains:Q"])
         ticks = alt.Chart(by_line.dropna(subset=["usual"])).mark_tick(color=INK, thickness=2, size=14).encode(
             x="usual:Q", y=y)
+        has_ticks = by_line.usual.notna().any()
         st.altair_chart(styled((bars + ticks).properties(height=alt.Step(26))), width="stretch",
-                        alt="Average delay on each line right now, with a black tick for a normal day at this hour.")
-        st.caption(f"Bars show now. Black ticks show a normal {day_type} at {at.hour:02d}:00. "
-                   "Lines with fewer than 3 trains running are left out, and so are ticks without much history.")
+                        alt="Average delay on each line right now"
+                            + (", with a black tick for a normal day at this hour." if has_ticks else "."))
+        if has_ticks:
+            note = (f"Black ticks show a normal {day_type} at {at.hour:02d}:00, counting trains the same way "
+                    "as the bars. Lines without much history have no tick.")
+        else:
+            note = (f"There's no normal {day_type} to compare with at {at.hour:02d}:00 yet. It takes {USUAL_DAYS} days "
+                    "of readings counted the same way as the bars, and those are still being collected.")
+        st.caption(f"Bars show now. {note} Lines with fewer than 3 trains running are left out.")
     worst = now_df.nlargest(5, "delay_min")
     worst = worst[worst.delay_min >= 1]
     if not worst.empty:
@@ -163,7 +176,7 @@ if hour is not None:
     m2.metric("Median delay", f"{r.median_delay_min:.1f} min", border=True)
     m3.metric("5+ minutes late", f"{r.late_5min_pct:.0f}%", border=True)
     m4.metric("Readings", f"{int(r.readings):,}", border=True)
-    st.caption("A few very late trains can drag the average up. The median is the middle train.")
+    st.caption("A few very late readings can drag the average up. The median is the middle one.")
     if r.readings < 30:
         st.caption("Fewer than 30 readings for this hour, so treat it as a rough guess for now.")
 
@@ -186,7 +199,8 @@ overall = pd.DataFrame({
     "readings": overall.readings.astype(int),
 }).sort_values("average delay (min)", ascending=False).rename_axis("line")
 st.dataframe(overall, width="stretch", alt="Lines ranked by average delay, with the share at least five minutes late and the number of readings.")
-st.caption("Lines with only a few hundred readings move around a lot from day to day.")
+st.caption(f"Readings up to {last:%H:%M} on {last.day} {last:%B}. Lines with only a few hundred readings "
+           "move around a lot from day to day.")
 if meta.get("over_2h"):
     st.caption(f"{meta['over_2h']:,} readings from {meta['trains_over_2h']:,} trains were over 2 hours late. They count in "
                "the averages. Some are trains the feed left sitting at one stop, so it can't show whether they ever arrived.")
@@ -220,19 +234,28 @@ else:
 if model:
     st.subheader("Prediction test")
     s = model["scores"]
-    st.write(f"I predicted each of the last {model['test_days']} days using only the days before it. "
+    cutoff = pd.Timestamp(model["test_to"])
+    st.write(f"I predicted each of the last {model['test_days']} days using only the days before it, with readings "
+             f"up to {cutoff:%H:%M} on {cutoff.day} {cutoff:%B}. "
              f"Guessing that every train is on time was off by {s['on_time']['mae']:.2f} min on average, "
-             f"and the model (line, hour, day, forecast rain, temperature, wind) by {s['model']['mae']:.2f} min. "
-             f"It caught {s['model']['late_caught_pct']:.1f}% of the trains that were 5 or more minutes late.")
+             f"and the model (line, hour, day, forecast rain, temperature, wind) by {s['model']['mae']:.2f} min.")
+    calls, right = s["model"].get("late_calls"), s["model"].get("late_right")
+    if calls is not None:
+        st.write(f"There were {model['late_rows']:,} readings that were 5 or more minutes late, and the model caught "
+                 f"{s['model']['late_caught_pct']:.1f}% of them. It made {calls:,} late calls and "
+                 f"{calls - right:,} were wrong.")
     model_names = {"on_time": "every train on time", "line_median": "the line's median", "line_mean": "the line's average",
              "model": "the model"}
     st.dataframe(pd.DataFrame({
         "off by (min)": {model_names[k]: v["mae"] for k, v in s.items()},
-        "late trains caught (%)": {model_names[k]: v["late_caught_pct"] for k, v in s.items()},
+        "late readings caught (%)": {model_names[k]: v["late_caught_pct"] for k, v in s.items()},
+        "late calls": {model_names[k]: v.get("late_calls") for k, v in s.items()},
         "late calls that were wrong (%)": {model_names[k]: v["late_wrong_pct"] for k, v in s.items()},
     }).rename_axis("guess"), width="stretch", placeholder="no late calls",
-        alt="Each way of guessing, with its average miss, the late trains it caught and how often its late calls were wrong.")
-    st.caption("Most readings are exactly on time, so guessing on time gets a small average miss and still misses every late train.")
+        alt="Each way of guessing, with its average miss, the late readings it caught, how many late calls it made "
+            "and how often they were wrong.")
+    st.caption("Most readings are exactly on time, so guessing on time gets a small average miss and still misses "
+               "every late reading.")
     if "ahead" in model:
         st.write("Knowing how late a train is right now helps a lot more than the weather does. This is the "
                  "average miss in minutes for the same train a bit later, counting trains on the move.")
