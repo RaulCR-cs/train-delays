@@ -1,134 +1,134 @@
 {
  "test_days": 7,
- "test_rows": 141385,
+ "test_rows": 147363,
  "test_from": "2026-12-19 00:00:03+11:00",
- "test_to": "2026-12-25 09:50:01+11:00",
- "late_rows": 8285,
+ "test_to": "2026-12-25 15:40:02+11:00",
+ "late_rows": 8502,
  "scores": {
   "on_time": {
-   "mae": 1.272,
-   "rmse": 4.631,
+   "mae": 1.254,
+   "rmse": 4.611,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null,
    "late_calls": 0,
    "late_right": 0
   },
   "line_median": {
-   "mae": 1.27,
-   "rmse": 4.586,
+   "mae": 1.253,
+   "rmse": 4.566,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null,
    "late_calls": 0,
    "late_right": 0
   },
   "line_mean": {
-   "mae": 1.785,
-   "rmse": 4.276,
-   "late_caught_pct": 7.8,
-   "late_wrong_pct": 63.2,
-   "late_calls": 1757,
-   "late_right": 646
+   "mae": 1.778,
+   "rmse": 4.264,
+   "late_caught_pct": 7.7,
+   "late_wrong_pct": 64.1,
+   "late_calls": 1812,
+   "late_right": 651
   },
   "model": {
-   "mae": 2.726,
-   "rmse": 7.037,
-   "late_caught_pct": 14.1,
-   "late_wrong_pct": 89.5,
-   "late_calls": 11123,
-   "late_right": 1165
+   "mae": 2.678,
+   "rmse": 6.941,
+   "late_caught_pct": 14.2,
+   "late_wrong_pct": 89.3,
+   "late_calls": 11344,
+   "late_right": 1209
   }
  },
  "ahead": {
   "10": {
    "test_days": 7,
-   "test_rows": 65051,
-   "late_rows": 2722,
+   "test_rows": 67903,
+   "late_rows": 2791,
    "scores": {
     "on_time": {
-     "mae": 0.95,
-     "rmse": 3.202,
+     "mae": 0.937,
+     "rmse": 3.203,
      "late_caught_pct": 0.0,
      "late_wrong_pct": null,
      "late_calls": 0,
      "late_right": 0
     },
     "same_as_now": {
-     "mae": 0.431,
-     "rmse": 1.038,
-     "late_caught_pct": 72.6,
+     "mae": 0.428,
+     "rmse": 1.036,
+     "late_caught_pct": 72.7,
      "late_wrong_pct": 15.1,
-     "late_calls": 2327,
-     "late_right": 1975
+     "late_calls": 2388,
+     "late_right": 2028
     },
     "model": {
-     "mae": 0.408,
-     "rmse": 1.033,
-     "late_caught_pct": 70.3,
+     "mae": 0.404,
+     "rmse": 1.031,
+     "late_caught_pct": 70.4,
      "late_wrong_pct": 11.3,
-     "late_calls": 2156,
-     "late_right": 1913
+     "late_calls": 2213,
+     "late_right": 1964
     }
    }
   },
   "20": {
    "test_days": 7,
-   "test_rows": 51928,
-   "late_rows": 2433,
+   "test_rows": 54233,
+   "late_rows": 2499,
    "scores": {
     "on_time": {
-     "mae": 1.039,
-     "rmse": 3.379,
+     "mae": 1.025,
+     "rmse": 3.368,
      "late_caught_pct": 0.0,
      "late_wrong_pct": null,
      "late_calls": 0,
      "late_right": 0
     },
     "same_as_now": {
-     "mae": 0.633,
-     "rmse": 1.497,
-     "late_caught_pct": 58.7,
-     "late_wrong_pct": 20.8,
-     "late_calls": 1802,
-     "late_right": 1428
+     "mae": 0.628,
+     "rmse": 1.499,
+     "late_caught_pct": 58.9,
+     "late_wrong_pct": 20.7,
+     "late_calls": 1855,
+     "late_right": 1471
     },
     "model": {
-     "mae": 0.593,
-     "rmse": 1.486,
-     "late_caught_pct": 54.6,
-     "late_wrong_pct": 14.2,
-     "late_calls": 1549,
-     "late_right": 1329
+     "mae": 0.587,
+     "rmse": 1.489,
+     "late_caught_pct": 54.8,
+     "late_wrong_pct": 14.3,
+     "late_calls": 1598,
+     "late_right": 1369
     }
    }
   },
   "30": {
    "test_days": 7,
-   "test_rows": 40338,
-   "late_rows": 2181,
+   "test_rows": 42129,
+   "late_rows": 2234,
    "scores": {
     "on_time": {
-     "mae": 1.148,
-     "rmse": 3.618,
+     "mae": 1.128,
+     "rmse": 3.568,
      "late_caught_pct": 0.0,
      "late_wrong_pct": null,
      "late_calls": 0,
      "late_right": 0
     },
     "same_as_now": {
-     "mae": 0.807,
-     "rmse": 1.91,
-     "late_caught_pct": 47.7,
+     "mae": 0.798,
+     "rmse": 1.903,
+     "late_caught_pct": 48.0,
      "late_wrong_pct": 24.5,
-     "late_calls": 1379,
-     "late_right": 1041
+     "late_calls": 1420,
+     "late_right": 1072
     },
     "model": {
-     "mae": 0.758,
-     "rmse": 1.9,
-     "late_caught_pct": 43.6,
-     "late_wrong_pct": 16.6,
-     "late_calls": 1139,
-     "late_right": 950
+     "mae": 0.75,
+     "rmse": 1.896,
+     "late_caught_pct": 43.7,
+     "late_wrong_pct": 16.8,
+     "late_calls": 1174,
+     "late_right": 977
     }
    }
   }
