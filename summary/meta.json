@@ -1,10 +1,10 @@
 {
- "slots": 2008,
- "readings": 336428,
+ "slots": 2043,
+ "readings": 339858,
  "first": "2026-12-11 11:59:05+11:00",
- "last": "2026-12-25 21:30:02+11:00",
- "rainy_hours": 85,
- "over_2h": 137,
+ "last": "2026-12-26 03:20:00+11:00",
+ "rainy_hours": 88,
+ "over_2h": 142,
  "trains_over_2h": 22,
- "data_rev": "976d4b9"
+ "data_rev": "a4e02b7"
 }
