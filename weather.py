@@ -7,6 +7,9 @@ week keeps weather.csv complete. it asks for one point in central sydney, near o
 hill. the numbers come out of weather models, so they're an estimate and not a gauge reading,
 and one point can't say what fell on each line.
 
+times are asked for in utc and turned into sydney time here, so both of the 2 am hours on
+the night the clocks go back are kept.
+
 open-meteo stamps rain with the end of the hour it fell in: 11:00 means 10:00 to 11:00. so the
 rain moves back an hour here, and hour_start 10:00 holds the rain from 10:00 to 11:00.
 temperature and wind are readings at the stamped time, so they stay.
@@ -51,7 +54,7 @@ def get(url, params):
 
 def fetch(past_days: int = 14) -> pd.DataFrame:
     params = dict(SYDNEY, hourly=",".join(FIELDS), past_days=past_days, forecast_days=1,
-                  timezone="Australia/Sydney")
+                  timezone="GMT")
     return from_response(get(URL, params).json())
 
 
@@ -60,6 +63,9 @@ def from_response(body: dict) -> pd.DataFrame:
     df = pd.DataFrame({"hour_start": h["time"], **{f: h[f] for f in FIELDS}})
     df = df.rename(columns={"precipitation": "rain_mm", "temperature_2m": "temp_c", "wind_speed_10m": "wind_kmh"})
     df["rain_mm"] = df.rain_mm.shift(-1)
+    if body.get("timezone") == "GMT":
+        df["hour_start"] = pd.to_datetime(df.hour_start, utc=True).dt.tz_convert("Australia/Sydney")
+        return df
     df["hour_start"] = pd.to_datetime(df.hour_start).dt.tz_localize("Australia/Sydney", ambiguous="NaT",
                                                                     nonexistent="NaT")
     return df.dropna(subset=["hour_start"])
@@ -89,7 +95,7 @@ def from_run(body: dict, day) -> pd.DataFrame:
 def fetch_run(day) -> pd.DataFrame:
     run = pd.Timestamp(day) - pd.Timedelta("1D")
     params = dict(SYDNEY, hourly=",".join(FIELDS), models="ecmwf_ifs025", forecast_days=3,
-                  run=f"{run:%Y-%m-%d}T00:00", timezone="Australia/Sydney")
+                  run=f"{run:%Y-%m-%d}T00:00", timezone="GMT")
     return from_run(get(RUNS_URL, params).json(), day)
 
 def as_of(fc: pd.DataFrame) -> pd.DataFrame:
@@ -129,7 +135,7 @@ def update_forecasts(days) -> None:
     print(f"forecast.csv: {len(fc)} hours")
 
 def main():
-    now = pd.Timestamp.now(tz="Australia/Sydney").floor("h")
+    now = pd.Timestamp.now(tz="UTC").floor("h")
     old = load()
     try:
         df = merge(old, fetch())

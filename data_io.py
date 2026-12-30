@@ -3,6 +3,7 @@
 the laptop logger polls every minute and the action every 10, so a train the laptop saw would
 count ten times as much. to weigh them the same each train keeps one reading per 10 min slot.
 """
+import contextlib
 import glob
 import os
 import sqlite3
@@ -16,6 +17,11 @@ MIXED_UP = 12 * 60  # minutes. anything over this looks like the feed mixing up 
 STALE = 15 * 60  # a train that hasn't reported in this long is probably stuck in the feed
 USUAL_READINGS, USUAL_DAYS = 30, 3  # how much history a "normal day" needs
 
+
+def hour_start(times: pd.Series) -> pd.Series:
+    """the sydney hour each time falls in. rounded down in utc, because 2 am happens twice when the
+    clocks go back and rounding in local time can't tell which one is meant"""
+    return times.dt.tz_convert("UTC").dt.floor("h").dt.tz_convert("Australia/Sydney")
 
 def interval_count(first, last):
     """count the 10 min slots the observations touch, both ends included"""
@@ -38,7 +44,7 @@ def usual_rows(table: pd.DataFrame, hour, day_type) -> pd.DataFrame:
 def load_readings(db="delays.db", csv_dir="store/data", routes="routes.csv", keep_stuck=False) -> pd.DataFrame:
     parts = []
     if os.path.exists(db):
-        with sqlite3.connect(db) as con:
+        with contextlib.closing(sqlite3.connect(db)) as con:
             parts.append(pd.read_sql("SELECT * FROM delays", con).reindex(columns=COLUMNS))
     for path in sorted(glob.glob(os.path.join(csv_dir, "*.csv*"))):
         parts.append(pd.read_csv(path).reindex(columns=COLUMNS))  # older files have no updated_at

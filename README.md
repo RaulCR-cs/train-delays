@@ -40,7 +40,7 @@ Up to 24 December, trains averaged 1.34 minutes late in the 55 hours where the e
 
 ```
 pip install -r requirements.txt
-python logger.py --demo     # test without a key
+python logger.py --demo     # test without a key, saves made up trains to demo.db
 streamlit run app.py        # the app, from the committed summary files
 ```
 

@@ -65,7 +65,7 @@ class Logger(unittest.TestCase):
 
     def test_parse_keeps_next_stop_only(self):
         rows = list(logger.parse(logger.fake_feed()))
-        self.assertEqual([r[1] for r in rows], ["T1", "T4", "T8"])
+        self.assertEqual([r[1] for r in rows], ["NSN_1a", "ESI_1a", "APS_1a"])
         self.assertEqual(rows[2][4], 300)
 
     def test_csv_and_db_outputs(self):

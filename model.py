@@ -34,7 +34,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 import weather
-from data_io import load_readings
+from data_io import hour_start, load_readings
 
 WEATHER = ["rain_mm", "temp_c", "wind_kmh"]
 FEATURES = ["line_code", "hour", "weekday"] + WEATHER
@@ -45,7 +45,7 @@ AHEAD_FEATURES = ["line_code", "delay_min", "change", "stop_seq", "hour", "weekd
 
 
 def build(df: pd.DataFrame, forecasts: pd.DataFrame) -> pd.DataFrame:
-    df = df.assign(hour_start=df.time.dt.floor("h"))
+    df = df.assign(hour_start=hour_start(df.time))
     if len(forecasts):
         wx = weather.as_of(forecasts)[["hour_start", "rain_mm", "temp_c", "wind_kmh"]]
         df = df.merge(wx, on="hour_start", how="left")
@@ -96,7 +96,15 @@ def evaluate(df: pd.DataFrame) -> dict:
     seen = settled(df)
     day = seen.time.dt.date
     days = sorted(day.unique())[1:][-TEST_DAYS:]
-    g = pd.concat([guesses(known_by(df, d), seen[day == d]) for d in days])
+    got = []
+    for d in days:
+        train = known_by(df, d)
+        if len(train):  # a day with nothing before it to learn from can't be tested
+            got.append(guesses(train, seen[day == d]))
+    if not got:
+        raise SystemExit("Not enough readings yet to test anything.")
+    g = pd.concat(got)
+    days = sorted(seen.time.loc[g.index].dt.date.unique())
     test = df.loc[g.index]
     # a day can have no forecast, or only part of one. count it, and compare the guesses on
     # the readings that have one as well as on all of them
@@ -140,14 +148,19 @@ def evaluate_ahead(df: pd.DataFrame) -> dict:
         got = []
         for d in days:
             train, test = ahead_pairs(known_by(df, d), minutes), p[p.day == d]
+            if train.empty or test.empty:
+                continue
             m = HistGradientBoostingRegressor(loss="absolute_error", max_iter=200, learning_rate=0.05,
                                               categorical_features=[0], random_state=0)
             m.fit(train[AHEAD_FEATURES], train.later - train.delay_min)
             got.append(test.assign(model=test.delay_min + m.predict(test[AHEAD_FEATURES])))
+        if not got:  # too little data for this gap yet. the others can still be reported
+            out[str(minutes)] = {"test_days": 0, "test_rows": 0, "late_rows": 0, "scores": None}
+            continue
         t = pd.concat(got)
         guess = {"on_time": t.later * 0, "same_as_now": t.delay_min, "model": t.model}
         out[str(minutes)] = {
-            "test_days": len(days), "test_rows": int(len(t)),
+            "test_days": len(got), "test_rows": int(len(t)),
             "late_rows": int((t.later >= LATE).sum()),
             "scores": {name: score(t.later, g) for name, g in guess.items()},
         }
@@ -168,6 +181,9 @@ def main():
         print(pd.DataFrame(r["covered_scores"]).T.to_string())
     print(pd.DataFrame(r["coverage"]).to_string(index=False))
     for minutes, a in r["ahead"].items():
+        if not a["scores"]:
+            print(f"\n{minutes} minutes ahead: not enough readings yet")
+            continue
         print(f"\n{minutes} minutes ahead, {a['test_rows']:,} readings")
         print(pd.DataFrame(a["scores"]).T.to_string())
     os.makedirs("summary", exist_ok=True)

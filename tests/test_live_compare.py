@@ -131,7 +131,7 @@ class PredictionWording(unittest.TestCase):
 
         def snapshot(key, routes):
             calls.append(clock[0])
-            return pd.DataFrame(columns=logger.HEADER[:7])
+            return pd.DataFrame(columns=logger.HEADER[:7]), pd.Timestamp.now(tz="Australia/Sydney")
 
         streamlit.cache_data.clear()
         self.addCleanup(streamlit.cache_data.clear)

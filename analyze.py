@@ -17,7 +17,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
 import weather
-from data_io import as_live, load_readings
+from data_io import as_live, hour_start, load_readings
 
 BG, INK, WINE, WINE_LIGHT, GOLD = "#efdfe3", "#240a13", "#a3324f", "#d66a89", "#a07820"
 
@@ -43,7 +43,7 @@ def usual_table(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def hourly(df: pd.DataFrame, wx: pd.DataFrame) -> pd.DataFrame:
-    h = stats(df.assign(hour_start=df.time.dt.floor("h")).groupby("hour_start")).reset_index()
+    h = stats(df.assign(hour_start=hour_start(df.time)).groupby("hour_start")).reset_index()
     # every clock hour gets a row so the charts show gaps where the logger wasn't running
     full = pd.date_range(h.hour_start.min(), h.hour_start.max(), freq="h")
     h = h.set_index("hour_start").reindex(full).rename_axis("hour_start").reset_index()

@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 
 from data_io import USUAL_DAYS, interval_count, usual_rows
-from live import label as line_label, snapshot
+from live import FEED_STALE, label as line_label, snapshot
 
 HERE = Path(__file__).parent
 WINE, WINE_LIGHT, INK, GOLD = "#a3324f", "#d66a89", "#240a13", "#a07820"
@@ -33,7 +33,9 @@ def styled(chart):
 @st.cache_data(ttl=3600)
 def load():
     lh = pd.read_csv(HERE / "summary/line_hour.csv")
-    hourly = pd.read_csv(HERE / "summary/hourly.csv", parse_dates=["hour_start"])
+    hourly = pd.read_csv(HERE / "summary/hourly.csv")
+    # the offset changes with daylight saving, so read the hours as utc and then convert
+    hourly["hour_start"] = pd.to_datetime(hourly.hour_start, utc=True).dt.tz_convert("Australia/Sydney")
     meta = json.loads((HERE / "summary/meta.json").read_text())
     model_path = HERE / "summary/model.json"
     model = None
@@ -82,7 +84,7 @@ def api_key():
 
 @st.cache_data(ttl=50, show_spinner=False)  # under the 60 s timer, so every tick gets new data
 def live_trains(key):
-    return snapshot(key, HERE / "routes.csv"), pd.Timestamp.now(tz="Australia/Sydney")
+    return snapshot(key, HERE / "routes.csv")
 
 
 def overall_usual(rows):
@@ -96,9 +98,14 @@ def overall_usual(rows):
 @st.fragment(run_every="60s")
 def right_now(key):
     try:
-        now_df, at = live_trains(key)
+        now_df, made = live_trains(key)
     except Exception:
         st.warning("Couldn't reach the live feed just now. It tries again in a minute.")
+        return
+    at = pd.Timestamp.now(tz="Australia/Sydney")
+    if (at - made).total_seconds() > FEED_STALE:
+        st.warning(f"The live feed last updated at {made:%H:%M} on {made.day} {made:%B}, so there's "
+                   "nothing current to show. It tries again in a minute.")
         return
     if now_df.empty:
         st.write("No trains in the feed right now.")
@@ -145,7 +152,7 @@ def right_now(key):
     if not worst.empty:
         st.markdown("**Running latest:** " + ", ".join(
             f"{line_label(r.line, r.line_name)} {r.delay_min:.0f} min" for r in worst.itertuples()))
-    st.caption(f"Live from Transport for NSW at {at:%H:%M:%S}. Updates every minute.")
+    st.caption(f"Live from Transport for NSW, as of {made:%H:%M:%S}. Updates every minute.")
 
 
 key = api_key()
@@ -282,9 +289,12 @@ if model:
         st.dataframe(pd.DataFrame([
             {"min ahead": int(k), "on time": a["scores"]["on_time"]["mae"],
              "same as now": a["scores"]["same_as_now"]["mae"], "model": a["scores"]["model"]["mae"]}
-            for k, a in model["ahead"].items()
-        ]).set_index("min ahead"), width="stretch",
+            for k, a in model["ahead"].items() if a["scores"]
+        ], columns=["min ahead", "on time", "same as now", "model"]).set_index("min ahead"), width="stretch",
             alt="Average miss in minutes at 10, 20 and 30 minutes ahead for guessing on time, guessing no change and the model.")
+        short = [k for k, a in model["ahead"].items() if not a["scores"]]
+        if short:
+            st.caption(f"Not enough readings yet for {' or '.join(short)} minutes ahead.")
 
 st.caption("Data: Transport for NSW Open Data (CC BY 4.0) and Open-Meteo. "
            "Code: github.com/RaulCR-cs/train-delays")
