@@ -4,7 +4,7 @@
 
 reads delays.db and the action's CSVs (data_io.py), plus weather.csv (weather.py). writes:
   out/delays.png         line by hour heatmap
-  out/weather.png        each hour's average delay, with that hour's rain along the bottom
+  out/weather.png        each hour's average delay, with that hour's estimated rain along the bottom
   summary/line_hour.csv  what the streamlit app shows
   summary/hourly.csv     one row per clock hour: readings, delay, rain, temperature
   summary/usual.csv      what a normal hour looks like, counted the way the live view counts
@@ -81,9 +81,16 @@ def weather_chart(h):
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(11, 4.6), sharex=True, gridspec_kw={"height_ratios": [3, 1]})
     a1.plot(h.hour_start, h.avg_delay_min, color=WINE, lw=2)
     a1.set_ylabel("average delay, min")
-    a1.set_title("Average delay each hour (top) and rain in that hour (bottom)", fontsize=11)
+    title = "Average delay each hour (top) and estimated rain in central Sydney (bottom)"
     if "rain_mm" in h:
-        a2.bar(h.hour_start, h.rain_mm.fillna(0), width=0.035, color=GOLD)
+        a2.bar(h.hour_start, h.rain_mm, width=0.035, color=GOLD)
+        # an hour with no estimate gets shaded, so it doesn't pass for a dry one
+        unknown = h.hour_start[h.rain_mm.isna()]
+        for start in unknown:
+            a2.axvspan(start, start + pd.Timedelta(hours=1), color=INK, alpha=0.15, lw=0)
+        if len(unknown):
+            title += ". Shaded: no estimate"
+    a1.set_title(title, fontsize=11)
     a2.set_ylabel("rain, mm")
     for a in (a1, a2):
         for side in ("top", "right"):
@@ -106,8 +113,8 @@ def main():
     h = hourly(df, weather.load())
     wet, dry = rain_split(h)
     if len(wet) >= 3:
-        print(f"\nRainy hours: {len(wet)}, average delay {wet.avg_delay_min.mean():.2f} min. "
-              f"Dry hours: {len(dry)}, {dry.avg_delay_min.mean():.2f} min.")
+        print(f"\nHours with estimated rain: {len(wet)}, average delay {wet.avg_delay_min.mean():.2f} min. "
+              f"Hours without: {len(dry)}, {dry.avg_delay_min.mean():.2f} min.")
     else:
         print(f"\nOnly {len(wet)} rainy hours so far, too few to compare with dry ones.")
 

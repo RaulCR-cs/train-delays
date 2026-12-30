@@ -215,19 +215,25 @@ if "rain_mm" in hourly:
         x=alt.X("hour_start:T", title=None), y=alt.Y("avg_delay_min:Q", title="average delay, min"),
         detail="run:N", tooltip=[alt.Tooltip("hour_start:T", format="%d %b %H:00"),
                                  alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes")])
+    known = hourly.hour_start[hourly.rain_mm.notna()].max()
     top = max(float(hourly.rain_mm.max() or 0), 1.0)
     rain = base.mark_bar(color=GOLD).encode(
-        y=alt.Y("rain_mm:Q", title="rain, mm", scale=alt.Scale(domain=[0, top]), axis=alt.Axis(format=".0f", values=[0, round(top)]))
+        y=alt.Y("rain_mm:Q", title="estimated rain, mm", scale=alt.Scale(domain=[0, top]), axis=alt.Axis(format=".0f", values=[0, round(top)]))
     ).properties(height=90)
     st.altair_chart(styled(alt.vconcat(delay.properties(height=200), rain)), width="stretch",
-                    alt="Average train delay and rainfall each hour. Gaps in the delay line mark hours without readings.")
+                    alt="Average train delay and estimated rainfall each hour. Gaps in the delay line mark hours without readings.")
     wet = logged[logged.rain_mm.fillna(0) > 0]
     if len(wet) >= 3:
         dry = logged[logged.rain_mm == 0]
-        st.write(f"Rainy hours averaged {wet.avg_delay_min.mean():.2f} min late, "
-                 f"dry hours {dry.avg_delay_min.mean():.2f} min ({len(wet)} rainy hours so far).")
+        st.write(f"Hours where the estimate had rain averaged {wet.avg_delay_min.mean():.2f} min late, "
+                 f"hours without it {dry.avg_delay_min.mean():.2f} min ({len(wet)} hours with rain so far).")
     else:
-        st.write(f"It has rained in {len(wet)} of the logged hours so far, which is too few to compare.")
+        st.write(f"The estimate has rain in {len(wet)} of the logged hours so far, which is too few to compare.")
+    st.caption("The weather is Open-Meteo's estimate for central Sydney, near Observatory Hill. "
+               "It can't say what fell on each line.")
+    if pd.notna(known) and known < hourly.hour_start.max():
+        st.caption(f"The estimates stop after {known:%H:%M} on {known.day} {known:%B}. Later hours have "
+                   "no weather, which isn't the same as no rain.")
 else:
     st.write("No weather data yet. Run weather.py.")
 
@@ -270,8 +276,9 @@ if model:
     st.caption("Most readings are exactly on time, so guessing on time gets a small average miss and still misses "
                "every late reading.")
     if "ahead" in model:
-        st.write("Knowing how late a train is right now helps a lot more than the weather does. This is the "
-                 "average miss in minutes for the same train a bit later, counting trains on the move.")
+        st.write("This is a different question from the one above: how late the same train will be a bit "
+                 "later, once you can see how late it is now. The two sets of numbers can't be compared. "
+                 "It's the average miss in minutes, counting trains on the move.")
         st.dataframe(pd.DataFrame([
             {"min ahead": int(k), "on time": a["scores"]["on_time"]["mae"],
              "same as now": a["scores"]["same_as_now"]["mae"], "model": a["scores"]["model"]["mae"]}

@@ -1,19 +1,25 @@
-"""hourly sydney weather from open-meteo (free, no key), saved to weather.csv
+"""hourly sydney weather estimates from open-meteo (free, no key), saved to weather.csv
 
   python weather.py            # fills in every hour from the first reading to now
 
 open-meteo's forecast endpoint also gives the last few days, so running this at least once a
-week keeps weather.csv complete. uses observatory hill.
+week keeps weather.csv complete. it asks for one point in central sydney, near observatory
+hill. the numbers come out of weather models, so they're an estimate and not a gauge reading,
+and one point can't say what fell on each line.
 
 open-meteo stamps rain with the end of the hour it fell in: 11:00 means 10:00 to 11:00. so the
 rain moves back an hour here, and hour_start 10:00 holds the rain from 10:00 to 11:00.
 temperature and wind are readings at the stamped time, so they stay.
 
-weather.csv is what the weather turned out to be, which is what the chart compares delays
-with. the model can't use that, since nobody has it in advance. forecast.csv holds the ECMWF
-run from the day before each day, with when it was issued and when it could be had.
+weather.csv is open-meteo's later estimate of each hour, which is what the chart compares
+delays with. the model can't use that, since nobody has it in advance. forecast.csv holds the
+ECMWF run from the day before each day, with when it was issued and when it could be had.
+
+open-meteo sometimes says it's too busy. each request gets a few tries, and if they all fail
+the old weather.csv stays as it is, so the rest of the summary can still run.
 """
 import os
+import time
 
 import pandas as pd
 import requests
@@ -24,16 +30,29 @@ FIELDS = ["precipitation", "temperature_2m", "wind_speed_10m"]
 OUT = "weather.csv"
 RUNS_URL = "https://single-runs-api.open-meteo.com/v1/forecast"
 FORECASTS = "forecast.csv"
+ATTEMPTS = 4
+BUSY = (429, 500, 502, 503, 504)  # worth another try
 # open-meteo doesn't say when a run came out, so allow 12 hours to be safe
 DELAY = pd.Timedelta("12h")
 
 
+def get(url, params):
+    """requests.get with a few more tries, waiting longer each time"""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            r = requests.get(url, params=params, timeout=30)
+            r.raise_for_status()
+            return r
+        except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as err:
+            status = getattr(err.response, "status_code", None)
+            if attempt == ATTEMPTS or (status is not None and status not in BUSY):
+                raise
+            time.sleep(10 * 2 ** (attempt - 1))
+
 def fetch(past_days: int = 14) -> pd.DataFrame:
     params = dict(SYDNEY, hourly=",".join(FIELDS), past_days=past_days, forecast_days=1,
                   timezone="Australia/Sydney")
-    r = requests.get(URL, params=params, timeout=30)
-    r.raise_for_status()
-    return from_response(r.json())
+    return from_response(get(URL, params).json())
 
 
 def from_response(body: dict) -> pd.DataFrame:
@@ -71,9 +90,7 @@ def fetch_run(day) -> pd.DataFrame:
     run = pd.Timestamp(day) - pd.Timedelta("1D")
     params = dict(SYDNEY, hourly=",".join(FIELDS), models="ecmwf_ifs025", forecast_days=3,
                   run=f"{run:%Y-%m-%d}T00:00", timezone="Australia/Sydney")
-    r = requests.get(RUNS_URL, params=params, timeout=30)
-    r.raise_for_status()
-    return from_run(r.json(), day)
+    return from_run(get(RUNS_URL, params).json(), day)
 
 def as_of(fc: pd.DataFrame) -> pd.DataFrame:
     """for each hour, the newest run that was out before that day started"""
@@ -113,9 +130,18 @@ def update_forecasts(days) -> None:
 
 def main():
     now = pd.Timestamp.now(tz="Australia/Sydney").floor("h")
-    df = merge(load(), fetch())
-    df = df[df.hour_start < now]  # finished hours only, the rest is still a forecast
-    df.to_csv(OUT, index=False)
+    old = load()
+    try:
+        df = merge(old, fetch())
+    except requests.RequestException as e:
+        upto = old.hour_start.max() if len(old) else "nothing yet"
+        print(f"couldn't update the weather ({type(e).__name__}). keeping what's there, up to {upto}")
+        df = old
+    else:
+        df = df[df.hour_start < now]  # finished hours only, the rest is still a forecast
+        df.to_csv(OUT, index=False)
+    if df.empty:
+        return
     update_forecasts(df.hour_start.dt.date)
     print(f"weather.csv: {len(df)} hours, {df.hour_start.min()} to {df.hour_start.max()}, "
           f"{(df.rain_mm > 0).sum()} with rain")
