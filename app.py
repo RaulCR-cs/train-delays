@@ -6,6 +6,7 @@ the history comes from the summary/ folder analyze.py writes (a github action re
 the "right now" part calls the live feed, about once a minute, if there's a TFNSW_API_KEY.
 """
 import json
+import math
 import os
 from pathlib import Path
 
@@ -95,6 +96,12 @@ def overall_usual(rows):
     return (rows.avg_delay_min * rows.readings).sum() / w, (rows.late_5min_pct * rows.readings).sum() / w
 
 
+def gap(x, places, unit):
+    """the text and color for how far from usual; a gap that rounds to zero is grey, with no sign"""
+    n = round(x, places)
+    return (f"{n:+.{places}f} {unit}", "inverse") if n else (f"{0:.{places}f} {unit}", "off")
+
+
 @st.fragment(run_every="60s")
 def right_now(key):
     try:
@@ -116,10 +123,14 @@ def right_now(key):
     u_avg, u_late = overall_usual(normal)
     m1, m2, m3 = st.columns(3)
     m1.metric("Trains running", f"{len(now_df):,}", border=True)
-    m2.metric("Average delay", f"{avg:.1f} min", border=True,
-              delta=None if u_avg is None else f"{avg - u_avg:+.1f} min vs usual", delta_color="inverse", delta_arrow="off")
-    m3.metric("5+ minutes late", f"{late:.0f}%", border=True,
-              delta=None if u_late is None else f"{late - u_late:+.0f} points vs usual", delta_color="inverse", delta_arrow="off")
+    text, color = None, "inverse"
+    if u_avg is not None:
+        text, color = gap(avg - u_avg, 1, "min vs usual")
+    m2.metric("Average delay", f"{avg:.1f} min", border=True, delta=text, delta_color=color, delta_arrow="off")
+    text, color = None, "inverse"
+    if u_late is not None:
+        text, color = gap(late - u_late, 0, "points vs usual")
+    m3.metric("5+ minutes late", f"{late:.0f}%", border=True, delta=text, delta_color=color, delta_arrow="off")
 
     by_line = (now_df.groupby("line").agg(now=("delay_min", "mean"), trains=("delay_min", "size"),
                                           line_name=("line_name", lambda s: " and ".join(sorted(s.unique())))).reset_index())
@@ -223,9 +234,10 @@ if "rain_mm" in hourly:
         detail="run:N", tooltip=[alt.Tooltip("hour_start:T", format="%d %b %H:00"),
                                  alt.Tooltip("avg_delay_min:Q", format=".2f", title="minutes")])
     known = hourly.hour_start[hourly.rain_mm.notna()].max()
-    top = max(float(hourly.rain_mm.max() or 0), 1.0)
+    top = max(math.ceil(hourly.rain_mm.fillna(0).max()), 1)
     rain = base.mark_bar(color=GOLD).encode(
-        y=alt.Y("rain_mm:Q", title="estimated rain, mm", scale=alt.Scale(domain=[0, top]), axis=alt.Axis(format=".0f", values=[0, round(top)]))
+        y=alt.Y("rain_mm:Q", title="estimated rain, mm", scale=alt.Scale(domain=[0, top]),
+                axis=alt.Axis(format=".0f", values=sorted({0, top // 2, top})))
     ).properties(height=90)
     st.altair_chart(styled(alt.vconcat(delay.properties(height=200), rain)), width="stretch",
                     alt="Average train delay and estimated rainfall each hour. Gaps in the delay line mark hours without readings.")
