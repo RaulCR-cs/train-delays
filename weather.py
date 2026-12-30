@@ -88,16 +88,26 @@ def load_forecasts(path=FORECASTS) -> pd.DataFrame:
         df[col] = pd.to_datetime(df[col], utc=True).dt.tz_convert("Australia/Sydney")
     return df
 
+def hours_in(day) -> int:
+    """24, or 23 and 25 on the days the clocks change"""
+    start = pd.Timestamp(day).tz_localize("Australia/Sydney")
+    return len(pd.date_range(start, start + pd.DateOffset(days=1), freq="h", inclusive="left"))
+
 def update_forecasts(days) -> None:
     fc = load_forecasts()
-    have = set(fc.hour_start.dt.date) if len(fc) else set()
-    for day in sorted(set(days) - have):
+    have = fc.dropna(subset=["rain_mm", "temp_c", "wind_kmh"]).hour_start.dt.date.value_counts().to_dict() if len(fc) else {}
+    # a day with only some of its hours gets asked for again, the same as a missing one
+    for day in sorted(d for d in set(days) if have.get(d, 0) < hours_in(d)):
         try:
             new = fetch_run(day)
         except requests.RequestException as e:
             print(f"no forecast run for {day} yet ({type(e).__name__})")
             continue
-        fc = new if fc.empty else pd.concat([fc, new], ignore_index=True)
+        if len(new) < have.get(day, 0):
+            continue
+        if not fc.empty:
+            new = pd.concat([fc[fc.hour_start.dt.date != day], new], ignore_index=True)
+        fc = new
     fc.sort_values("hour_start").to_csv(FORECASTS, index=False)
     print(f"forecast.csv: {len(fc)} hours")
 

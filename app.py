@@ -235,13 +235,26 @@ if model:
     st.subheader("Prediction test")
     s = model["scores"]
     cutoff = pd.Timestamp(model["test_to"])
+    # compare on the readings that had a forecast, when the summary has that split
+    every = s
+    s = model.get("covered_scores") or every
+    late_rows = model["covered_late_rows"] if s is not every else model["late_rows"]
     st.write(f"I predicted each of the last {model['test_days']} days using only the days before it, with readings "
              f"up to {cutoff:%H:%M} on {cutoff.day} {cutoff:%B}. "
              f"Guessing that every train is on time was off by {s['on_time']['mae']:.2f} min on average, "
              f"and the model (line, hour, day, forecast rain, temperature, wind) by {s['model']['mae']:.2f} min.")
+    if s is not every:
+        none = model["test_rows"] - model["covered_rows"]
+        st.write(f"Those numbers come from the {model['covered_rows']:,} readings that had a forecast. Over all "
+                 f"{model['test_rows']:,} readings, including {none:,} with no forecast, guessing on time was off by "
+                 f"{every['on_time']['mae']:.2f} min and the model by {every['model']['mae']:.2f} min.")
+        with st.expander("Forecast coverage by test day"):
+            st.dataframe(pd.DataFrame(model["coverage"]).rename(
+                columns={"rows": "readings", "with_forecast": "with a forecast"}).set_index("day"), width="stretch",
+                alt="For each test day, how many readings there were and how many had a forecast.")
     calls, right = s["model"].get("late_calls"), s["model"].get("late_right")
     if calls is not None:
-        st.write(f"There were {model['late_rows']:,} readings that were 5 or more minutes late, and the model caught "
+        st.write(f"There were {late_rows:,} readings that were 5 or more minutes late, and the model caught "
                  f"{s['model']['late_caught_pct']:.1f}% of them. It made {calls:,} late calls and "
                  f"{calls - right:,} were wrong.")
     model_names = {"on_time": "every train on time", "line_median": "the line's median", "line_mean": "the line's average",

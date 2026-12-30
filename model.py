@@ -18,7 +18,8 @@ every late train. that's why each guess also gets scored on the trains 5 or more
 how many it caught, and how many of its late calls were wrong.
 
 the weather is the forecast that was out before the day started (weather.py), for the days it
-trains on as well as the day it predicts.
+trains on as well as the day it predicts. some readings can have no forecast, so each test day
+says how many had one, and the guesses are also compared on just those.
 
 a second test asks how late the same train will be 10, 20 and 30 minutes from now, once you can
 see how late it is at the moment. it only counts trains that moved stop in the last 10 minutes,
@@ -35,7 +36,8 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 import weather
 from data_io import load_readings
 
-FEATURES = ["line_code", "hour", "weekday", "rain_mm", "temp_c", "wind_kmh"]
+WEATHER = ["rain_mm", "temp_c", "wind_kmh"]
+FEATURES = ["line_code", "hour", "weekday"] + WEATHER
 TEST_DAYS = 7
 LATE = 5  # minutes
 AHEAD = (10, 20, 30)  # minutes
@@ -96,11 +98,21 @@ def evaluate(df: pd.DataFrame) -> dict:
     days = sorted(day.unique())[1:][-TEST_DAYS:]
     g = pd.concat([guesses(known_by(df, d), seen[day == d]) for d in days])
     test = df.loc[g.index]
+    # a day can have no forecast, or only part of one. count it, and compare the guesses on
+    # the readings that have one as well as on all of them
+    covered = test[WEATHER].notna().all(axis=1)
+    per_day = covered.groupby(test.time.dt.date).agg(["size", "sum"])
     return {
         "test_days": len(days), "test_rows": int(len(test)),
         "test_from": str(test.time.min()), "test_to": str(test.time.max()),
         "late_rows": int((test.delay_min >= LATE).sum()),
         "scores": {name: score(test.delay_min, g[name]) for name in g},
+        "coverage": [{"day": str(d), "rows": int(r["size"]), "with_forecast": int(r["sum"])}
+                     for d, r in per_day.iterrows()],
+        "covered_rows": int(covered.sum()),
+        "covered_late_rows": int((test.delay_min[covered] >= LATE).sum()),
+        "covered_scores": {name: score(test.delay_min[covered], g[name][covered]) for name in g}
+                          if covered.any() else None,
     }
 
 
@@ -151,6 +163,10 @@ def main():
     print(f"Tested on {r['test_rows']:,} readings over {r['test_days']} days "
           f"({r['test_from'][:16]} to {r['test_to'][:16]}), {r['late_rows']:,} of them 5+ min late")
     print(pd.DataFrame(r["scores"]).T.to_string())
+    if r["covered_scores"]:
+        print(f"\nOnly the {r['covered_rows']:,} readings that had a forecast")
+        print(pd.DataFrame(r["covered_scores"]).T.to_string())
+    print(pd.DataFrame(r["coverage"]).to_string(index=False))
     for minutes, a in r["ahead"].items():
         print(f"\n{minutes} minutes ahead, {a['test_rows']:,} readings")
         print(pd.DataFrame(a["scores"]).T.to_string())
