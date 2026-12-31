@@ -73,16 +73,23 @@ def score(actual: pd.Series, guess: pd.Series) -> dict:
     }
 
 
+def table(part: pd.DataFrame, features: list, codes: list) -> np.ndarray:
+    """the features, with one yes/no column for each line in place of line_code.
+    scikit-learn's own category split orders tied lines differently on Windows and Linux"""
+    lines = np.column_stack([part.line_code.to_numpy() == c for c in codes])
+    return np.column_stack([lines, part[features[1:]].to_numpy(float)])
+
+
 def guesses(train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
     by_line = train.groupby("line_name").delay_min
-    m = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, categorical_features=[0],
-                                      random_state=0)
-    m.fit(train[FEATURES], train.delay_min)
+    codes = sorted(set(train.line_code) | set(test.line_code))
+    m = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, random_state=0)
+    m.fit(table(train, FEATURES, codes), train.delay_min)
     return pd.DataFrame({
         "on_time": 0.0,
         "line_median": test.line_name.map(by_line.median()).fillna(train.delay_min.median()),
         "line_mean": test.line_name.map(by_line.mean()).fillna(train.delay_min.mean()),
-        "model": m.predict(test[FEATURES]),
+        "model": m.predict(table(test, FEATURES, codes)),
     }, index=test.index)
 
 
@@ -141,6 +148,8 @@ def ahead_pairs(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
     """readings from trains on the move, next to how late the same train is later"""
     if "line_code" not in df:
         df = df.assign(line_code=df.line_name.astype("category").cat.codes)
+    if "updated_at" in df:  # a report known to be old says nothing about where the train is now
+        df = df[~((df.updated_at > 0) & (df.polled_at - df.updated_at > STALE))]
     df = df.assign(day=df.time.dt.date, slot=df.polled_at // 600)
     same = ["trip_id", "day", "slot"]
     before = df[same + ["delay_min", "stop_id"]].rename(columns={"delay_min": "before", "stop_id": "stop_before"})
@@ -176,10 +185,11 @@ def evaluate_ahead(df: pd.DataFrame) -> dict:
             train, test = ahead_pairs(known_by(df, d), minutes), p[p.day == d]
             if train.empty or test.empty:
                 continue
+            codes = sorted(set(train.line_code) | set(test.line_code))
             m = HistGradientBoostingRegressor(loss="absolute_error", max_iter=200, learning_rate=0.05,
-                                              categorical_features=[0], random_state=0)
-            m.fit(train[AHEAD_FEATURES], train.later - train.delay_min)
-            got.append(test.assign(model=test.delay_min + m.predict(test[AHEAD_FEATURES])))
+                                              random_state=0)
+            m.fit(table(train, AHEAD_FEATURES, codes), train.later - train.delay_min)
+            got.append(test.assign(model=test.delay_min + m.predict(table(test, AHEAD_FEATURES, codes))))
             daily.append({"day": str(d), "train_rows": int(len(train)),
                           "train_code": fingerprint(train[AHEAD_FEATURES + ["later"]]),
                           "prediction_code": fingerprint(got[-1][AHEAD_FEATURES + ["later", "model"]]),

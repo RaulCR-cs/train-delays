@@ -259,6 +259,32 @@ class Ahead(unittest.TestCase):
         p = ahead_pairs(runs(), 10)
         self.assertEqual(p.trip_id.str.split("-").str[1].astype(int).max(), 59)
 
+    def test_old_reports_are_not_used_as_what_happened_later(self):
+        df = runs().assign(updated_at=lambda d: d.polled_at)
+        stale = (df.trip_id == "0-0") & (df.stop_id == "4")
+        df.loc[stale, "updated_at"] = df.polled_at - 3600
+        p = ahead_pairs(df, 20)
+        train = p[p.trip_id == "0-0"]
+        # the reading at stop 4 is an hour old, so it is neither a later value nor a starting point
+        self.assertNotIn("2", set(train.stop_id))
+        self.assertNotIn("4", set(train.stop_id))
+        self.assertIn("3", set(train.stop_id))
+
+    def test_neither_model_uses_the_category_split(self):
+        import model
+        real, got = model.HistGradientBoostingRegressor, []
+
+        def spy(**kw):
+            got.append(str(kw.get("categorical_features")))
+            return real(**kw)
+
+        df = runs().assign(rain_mm=0.0, temp_c=20.0, wind_kmh=5.0, line_code=0)
+        with mock.patch.object(model, "HistGradientBoostingRegressor", spy):
+            model.guesses(df, df)
+            evaluate_ahead(df)
+        self.assertGreater(len(got), 1)
+        self.assertEqual(set(got), {"None"})
+
     def test_current_delay_beats_guessing_on_time_and_a_model_can_beat_that(self):
         r = evaluate_ahead(runs())
         self.assertEqual(list(r), ["10", "20", "30"])

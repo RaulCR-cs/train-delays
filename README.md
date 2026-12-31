@@ -18,21 +18,19 @@ From 11 December to 2:40 pm on 24 December (308,482 readings), the T1 Western ra
 2. `data_io.py` keeps one reading per train per 10 minutes. It also drops ghost rows: trips that sit at the same stop with the exact same delay for more than 2 hours. Most are trips the feed lists hours before they run, showing no delay yet. One batch of T7s claimed 45 minutes late for a whole day. Delays over 12 hours are left out too, because they look like the feed mixing up the day. I haven't checked each one. The raw files still have them.
 3. `weather.py` pulls hourly rain, temperature and wind from Open-Meteo (free, no key). It's an estimate from weather models for one point near Observatory Hill, so it can't say what fell on each line. It saves the later estimate of each hour and the forecast from the day before. If Open-Meteo is busy it tries a few times, then keeps the old weather so the train numbers still update.
 4. `analyze.py` makes the chart above, compares rainy hours with dry ones, and writes the summary files the app reads.
-5. `model.py` checks how well delays can be predicted for each of the last 7 days, using only what was known before that day started. From the line, time and weather forecast alone it does badly. From 18 December to 2:40 pm on 24 December it was off by 3.25 minutes on average, while guessing that every train is on time was off by 1.22. It also called 12,091 readings 5 or more minutes late, and 11,053 of them weren't. Each test day also says how many readings had a forecast.
+5. `model.py` checks how well delays can be predicted for each of the last 7 days, using only what was known before that day started. From the line, time and weather forecast alone it does badly. From 25 December to 1:50 pm on 31 December it was off by 1.47 minutes on average, while guessing that every train is on time was off by 0.61. It also called 3,397 readings 5 or more minutes late, and 3,091 of them weren't. Each test day also says how many readings had a forecast.
 6. A second Action runs the weather, analysis and model every 6 hours or so and commits the results.
 7. `live.py` reads the feed when someone opens the app, about once a minute, for the "Right now" section. It leaves out trains that haven't reported for 15 minutes. The usual figure for each line follows the same rule, so it needs a few days of new readings before it shows up.
 
-The second test asks something else: once you can see how late a train is now, how late will it be a bit later? Its numbers can't be compared with the ones above. How far off each guess was, in minutes on average, from 18 to 24 December. Only trains on the move are counted.
+The second test asks something else: once you can see how late a train is now, how late will it be a bit later? Its numbers can't be compared with the ones above. How far off each guess was, in minutes on average, from 25 to 31 December. Only trains on the move are counted, and reports already out of date are left out.
 
 | Minutes ahead | Every train on time | Same as now | Model |
 |---|---|---|---|
-| 10 | 0.94 | 0.43 | 0.41 |
-| 20 | 1.03 | 0.63 | 0.59 |
-| 30 | 1.15 | 0.81 | 0.76 |
+| 10 | 0.50 | 0.28 | 0.26 |
+| 20 | 0.55 | 0.40 | 0.37 |
+| 30 | 0.62 | 0.51 | 0.47 |
 
-Most of the gain comes from just knowing the current delay. The model does a bit better again on average, and when it says late it's wrong less often. But it catches fewer of the readings that end up 5 or more minutes late: 71% against 73% at 10 minutes, and 45% against 49% at 30.
-
-The model's figures move a bit between computers, even on the same data. With readings up to 31 December, 21.6% of its late calls 30 minutes ahead were wrong on GitHub's machine and 25.2% on my Windows laptop.
+Most of the gain comes from just knowing the current delay. The model does a bit better again on average, and when it says late it's wrong less often. But it catches fewer of the readings that end up 5 or more minutes late: 69% against 72% at 10 minutes, and 43% against 48% at 30.
 
 ![Delay and rain by hour](assets/weather.png)
 
