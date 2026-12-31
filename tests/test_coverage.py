@@ -98,7 +98,7 @@ class MissingRun(unittest.TestCase):
         self.assertEqual(len(got), 0)
 
 class AppCoverage(unittest.TestCase):
-    def test_app_compares_on_covered_rows_and_shows_all_rows_apart(self):
+    def show(self, coverage, covered_rows):
         import streamlit
         from streamlit.testing.v1 import AppTest
 
@@ -107,9 +107,8 @@ class AppCoverage(unittest.TestCase):
                         "late_calls": 10, "late_right": 1} for k in ("on_time", "line_median", "line_mean", "model")}
 
         fake = {"test_days": 2, "test_to": "2026-12-24 10:30:01+11:00", "test_rows": 1000, "late_rows": 90,
-                "scores": scores(1.11), "covered_rows": 900, "covered_late_rows": 80, "covered_scores": scores(2.22),
-                "coverage": [{"day": "2026-12-23", "rows": 500, "with_forecast": 500},
-                             {"day": "2026-12-24", "rows": 500, "with_forecast": 400}]}
+                "scores": scores(1.11), "covered_rows": covered_rows, "covered_late_rows": 80,
+                "covered_scores": scores(2.22), "coverage": coverage}
         real = json.load
         streamlit.cache_data.clear()
         self.addCleanup(streamlit.cache_data.clear)
@@ -117,12 +116,20 @@ class AppCoverage(unittest.TestCase):
                 mock.patch.dict(os.environ, {"TFNSW_API_KEY": ""}):
             at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60).run()
         self.assertFalse(at.exception)
-        text = " ".join(m.value for m in at.markdown)
+        return at, " ".join(m.value for m in at.markdown)
+
+    def test_app_compares_on_covered_rows_and_shows_all_rows_apart(self):
+        at, text = self.show([{"day": "2026-12-23", "rows": 500, "with_forecast": 500},
+                              {"day": "2026-12-24", "rows": 500, "with_forecast": 400}], 900)
         self.assertIn("2.22 min", text)
         self.assertIn("all 1,000 readings", text)
         self.assertIn("1.11 min", text)
         self.assertIn("100 with no forecast", text)
         self.assertTrue(any("with a forecast" in list(d.value.columns) for d in at.dataframe))
+
+    def test_app_says_nothing_about_gaps_when_every_reading_had_a_forecast(self):
+        _, text = self.show([{"day": "2026-12-24", "rows": 1000, "with_forecast": 1000}], 1000)
+        self.assertNotIn("with no forecast", text)
 
 if __name__ == "__main__":
     unittest.main()

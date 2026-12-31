@@ -270,9 +270,10 @@ if model:
              f"and the model (line, hour, day, forecast rain, temperature, wind) by {s['model']['mae']:.2f} min.")
     if s is not every:
         none = model["test_rows"] - model["covered_rows"]
-        st.write(f"Those numbers come from the {model['covered_rows']:,} readings that had a forecast. Over all "
-                 f"{model['test_rows']:,} readings, including {none:,} with no forecast, guessing on time was off by "
-                 f"{every['on_time']['mae']:.2f} min and the model by {every['model']['mae']:.2f} min.")
+        if none:
+            st.write(f"Those numbers come from the {model['covered_rows']:,} readings that had a forecast. Over all "
+                     f"{model['test_rows']:,} readings, including {none:,} with no forecast, guessing on time was off "
+                     f"by {every['on_time']['mae']:.2f} min and the model by {every['model']['mae']:.2f} min.")
         bare = [f"{day.day} {day:%B} ({row['rows']:,} readings)" for row in model["coverage"]
                 if not row["with_forecast"] for day in [pd.Timestamp(row["day"])]]
         if bare:
