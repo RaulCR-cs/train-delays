@@ -26,12 +26,16 @@ see how late it is at the moment. it only counts trains that moved stop in the l
 so ones the feed lists before they set off stay out. it compares guessing on time, guessing no
 change, and a model that predicts the change.
 """
+import hashlib
 import json
 import os
+import platform
 
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.ensemble import HistGradientBoostingRegressor
+from threadpoolctl import threadpool_info
 
 import weather
 from data_io import STALE, hour_start, load_readings
@@ -147,6 +151,19 @@ def ahead_pairs(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
     return p.assign(change=p.delay_min - p.before)
 
 
+def fingerprint(frame: pd.DataFrame) -> str:
+    """the same rows in any order give the same code, so two computers can be compared"""
+    text = frame.sort_values(list(frame.columns)).to_csv(index=False, float_format="%.4f", lineterminator="\n")
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def environment() -> dict:
+    """what produced the numbers. a rerun that differs can start here"""
+    openmp = [p["num_threads"] for p in threadpool_info() if p["user_api"] == "openmp"]
+    return {"python": platform.python_version(), "system": platform.system(), "numpy": np.__version__,
+            "pandas": pd.__version__, "scikit-learn": sklearn.__version__, "openmp_threads": max(openmp, default=1)}
+
+
 def evaluate_ahead(df: pd.DataFrame) -> dict:
     out = {}
     # number the lines once, so a training set with a line missing still agrees with the test set
@@ -154,7 +171,7 @@ def evaluate_ahead(df: pd.DataFrame) -> dict:
     for minutes in AHEAD:
         p = ahead_pairs(settled(df), minutes)
         days = sorted(p.day.unique())[1:][-TEST_DAYS:]
-        got = []
+        got, daily = [], []
         for d in days:
             train, test = ahead_pairs(known_by(df, d), minutes), p[p.day == d]
             if train.empty or test.empty:
@@ -163,6 +180,10 @@ def evaluate_ahead(df: pd.DataFrame) -> dict:
                                               categorical_features=[0], random_state=0)
             m.fit(train[AHEAD_FEATURES], train.later - train.delay_min)
             got.append(test.assign(model=test.delay_min + m.predict(test[AHEAD_FEATURES])))
+            daily.append({"day": str(d), "train_rows": int(len(train)),
+                          "train_code": fingerprint(train[AHEAD_FEATURES + ["later"]]),
+                          "prediction_code": fingerprint(got[-1][AHEAD_FEATURES + ["later", "model"]]),
+                          "trees": int(m.n_iter_)})
         if not got:  # too little data for this gap yet. the others can still be reported
             out[str(minutes)] = {"test_days": 0, "test_rows": 0, "late_rows": 0, "scores": None}
             continue
@@ -172,6 +193,7 @@ def evaluate_ahead(df: pd.DataFrame) -> dict:
             "test_days": len(got), "test_rows": int(len(t)),
             "late_rows": int((t.later >= LATE).sum()),
             "scores": {name: score(t.later, g) for name, g in guess.items()},
+            "daily": daily,
         }
     return out
 
@@ -182,6 +204,7 @@ def main():
         raise SystemExit("Not enough readings yet to train anything.")
     r = evaluate(df)
     r["ahead"] = evaluate_ahead(df)
+    r["environment"] = environment()
     print(f"Tested on {r['test_rows']:,} readings over {r['test_days']} days "
           f"({r['test_from'][:16]} to {r['test_to'][:16]}), {r['late_rows']:,} of them 5+ min late")
     print(pd.DataFrame(r["scores"]).T.to_string())

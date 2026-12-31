@@ -4,14 +4,16 @@ import tempfile
 import unittest
 from unittest import mock
 
+import numpy
 import pandas as pd
+import sklearn
 
 import live
 import logger
 import weather
 from analyze import rain_split
 from data_io import tidy
-from model import ahead_pairs, build, evaluate, evaluate_ahead
+from model import ahead_pairs, build, environment, evaluate, evaluate_ahead
 
 
 class Logger(unittest.TestCase):
@@ -264,6 +266,23 @@ class Ahead(unittest.TestCase):
         self.assertEqual(s["same_as_now"]["mae"], 2.0)
         self.assertLess(s["model"]["mae"], s["same_as_now"]["mae"])
         self.assertLess(s["same_as_now"]["mae"], s["on_time"]["mae"])
+
+    def test_each_test_day_keeps_a_code_for_what_went_in_and_came_out(self):
+        first = evaluate_ahead(runs())["20"]["daily"]
+        shuffled = evaluate_ahead(runs().sample(frac=1, random_state=1))["20"]["daily"]
+        other = runs()
+        other.loc[other.trip_id == "0-1", "delay_min"] += 1
+        changed = evaluate_ahead(other)["20"]["daily"]
+        self.assertEqual(len(first), 3)
+        self.assertEqual(set(first[0]), {"day", "train_rows", "train_code", "prediction_code", "trees"})
+        self.assertEqual([d["train_code"] for d in first], [d["train_code"] for d in shuffled])
+        self.assertNotEqual(first[0]["train_code"], changed[0]["train_code"])
+
+    def test_the_run_records_versions_and_threads(self):
+        e = environment()
+        self.assertEqual(e["numpy"], numpy.__version__)
+        self.assertEqual(e["scikit-learn"], sklearn.__version__)
+        self.assertGreaterEqual(e["openmp_threads"], 1)
 
 
 def night_shift(parked_until):
