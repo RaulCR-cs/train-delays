@@ -32,6 +32,8 @@ The second test asks something else: once you can see how late a train is now, h
 
 Most of the gain comes from just knowing the current delay. The model does a bit better again on average, and when it says late it's wrong less often. But it catches fewer of the readings that end up 5 or more minutes late: 71% against 73% at 10 minutes, and 45% against 49% at 30.
 
+The model's figures move a bit between computers, even on the same data. With readings up to 31 December, 21.6% of its late calls 30 minutes ahead were wrong on GitHub's machine and 25.2% on my Windows laptop.
+
 ![Delay and rain by hour](assets/weather.png)
 
 Up to 24 December, trains averaged 1.34 minutes late in the 55 hours where the estimate had rain and 1.37 in the 249 without. That gives no sign of a slowdown so far, but it's one estimate for central Sydney and not the rain on each line.
