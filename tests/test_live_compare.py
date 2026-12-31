@@ -123,6 +123,32 @@ class PredictionWording(unittest.TestCase):
         self.assertIn("10:30 on 24 December", text)
         self.assertNotIn("late trains", text)
 
+    def test_app_names_the_days_with_no_forecast(self):
+        import json
+        import streamlit
+        from streamlit.testing.v1 import AppTest
+        from model import score
+        one = score(pd.Series([0, 6]), pd.Series([0, 6]))
+        scores = {k: one for k in ("on_time", "line_median", "line_mean", "model")}
+        fake = {"test_days": 3, "test_to": "2026-12-31 10:30:01+11:00", "late_rows": 3, "scores": scores,
+                "test_rows": 30, "covered_rows": 10, "covered_late_rows": 1, "covered_scores": dict(scores),
+                "coverage": [{"day": "2026-12-29", "rows": 10, "with_forecast": 10},
+                             {"day": "2026-12-30", "rows": 17162, "with_forecast": 0},
+                             {"day": "2026-12-31", "rows": 10, "with_forecast": 0}]}
+        real = json.load
+
+        def load(f, **kw):
+            return dict(fake) if f.name.endswith("model.json") else real(f, **kw)
+
+        streamlit.cache_data.clear()
+        self.addCleanup(streamlit.cache_data.clear)
+        with mock.patch.object(json, "load", load), mock.patch.dict(os.environ, {"TFNSW_API_KEY": ""}):
+            at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60).run()
+        self.assertFalse(at.exception)
+        text = " ".join(w.value for w in at.warning)
+        self.assertIn("No forecast at all for 30 December (17,162 readings) and 31 December (10 readings)", text)
+        self.assertNotIn("29 December", text)
+
     def test_app_copes_with_no_late_readings(self):
         import json
         import streamlit

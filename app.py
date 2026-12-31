@@ -273,6 +273,11 @@ if model:
         st.write(f"Those numbers come from the {model['covered_rows']:,} readings that had a forecast. Over all "
                  f"{model['test_rows']:,} readings, including {none:,} with no forecast, guessing on time was off by "
                  f"{every['on_time']['mae']:.2f} min and the model by {every['model']['mae']:.2f} min.")
+        bare = [f"{day.day} {day:%B} ({row['rows']:,} readings)" for row in model["coverage"]
+                if not row["with_forecast"] for day in [pd.Timestamp(row["day"])]]
+        if bare:
+            st.warning(f"No forecast at all for {' and '.join(bare)}, so the numbers from readings with a forecast "
+                       "leave that out.")
         with st.expander("Forecast coverage by test day"):
             st.dataframe(pd.DataFrame(model["coverage"]).rename(
                 columns={"rows": "readings", "with_forecast": "with a forecast"}).set_index("day"), width="stretch",
