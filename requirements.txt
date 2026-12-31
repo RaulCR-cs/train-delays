@@ -7,4 +7,4 @@ scikit-learn==1.10.0
 streamlit==1.68.0
 numpy>=2
 altair>=5
-# restart 30 dec, the app was still holding the old live.py
+# restart 31 dec, so the app loads the new summary
