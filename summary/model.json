@@ -1,13 +1,13 @@
 {
  "test_days": 7,
- "test_rows": 121244,
+ "test_rows": 122377,
  "test_from": "2026-12-25 00:00:01+11:00",
- "test_to": "2026-12-31 13:20:00+11:00",
- "late_rows": 2862,
+ "test_to": "2026-12-31 14:20:02+11:00",
+ "late_rows": 2888,
  "scores": {
   "on_time": {
    "mae": 0.613,
-   "rmse": 3.141,
+   "rmse": 3.13,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null,
    "late_calls": 0,
@@ -15,7 +15,7 @@
   },
   "line_median": {
    "mae": 0.618,
-   "rmse": 3.115,
+   "rmse": 3.104,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null,
    "late_calls": 0,
@@ -23,19 +23,19 @@
   },
   "line_mean": {
    "mae": 1.259,
-   "rmse": 2.991,
-   "late_caught_pct": 8.5,
-   "late_wrong_pct": 75.3,
-   "late_calls": 980,
+   "rmse": 2.983,
+   "late_caught_pct": 8.4,
+   "late_wrong_pct": 75.7,
+   "late_calls": 995,
    "late_right": 242
   },
   "model": {
-   "mae": 1.55,
-   "rmse": 3.754,
-   "late_caught_pct": 12.0,
-   "late_wrong_pct": 92.6,
-   "late_calls": 4621,
-   "late_right": 344
+   "mae": 1.468,
+   "rmse": 3.502,
+   "late_caught_pct": 10.6,
+   "late_wrong_pct": 91.0,
+   "late_calls": 3406,
+   "late_right": 307
   }
  },
  "coverage": [
@@ -71,16 +71,16 @@
   },
   {
    "day": "2026-12-31",
-   "rows": 10217,
-   "with_forecast": 10217
+   "rows": 11350,
+   "with_forecast": 11350
   }
  ],
- "covered_rows": 104082,
- "covered_late_rows": 2294,
+ "covered_rows": 105215,
+ "covered_late_rows": 2320,
  "covered_scores": {
   "on_time": {
-   "mae": 0.571,
-   "rmse": 3.103,
+   "mae": 0.572,
+   "rmse": 3.091,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null,
    "late_calls": 0,
@@ -88,7 +88,7 @@
   },
   "line_median": {
    "mae": 0.578,
-   "rmse": 3.072,
+   "rmse": 3.06,
    "late_caught_pct": 0.0,
    "late_wrong_pct": null,
    "late_calls": 0,
@@ -96,29 +96,29 @@
   },
   "line_mean": {
    "mae": 1.257,
-   "rmse": 2.979,
-   "late_caught_pct": 7.8,
-   "late_wrong_pct": 78.5,
-   "late_calls": 829,
+   "rmse": 2.971,
+   "late_caught_pct": 7.7,
+   "late_wrong_pct": 78.9,
+   "late_calls": 844,
    "late_right": 178
   },
   "model": {
-   "mae": 1.602,
-   "rmse": 3.84,
-   "late_caught_pct": 14.3,
-   "late_wrong_pct": 92.7,
-   "late_calls": 4507,
-   "late_right": 327
+   "mae": 1.496,
+   "rmse": 3.549,
+   "late_caught_pct": 12.5,
+   "late_wrong_pct": 91.2,
+   "late_calls": 3290,
+   "late_right": 290
   }
  },
  "freshness": {
-  "fresh_rows": 115646,
-  "old_rows": 5598,
+  "fresh_rows": 116714,
+  "old_rows": 5663,
   "unknown_rows": 0,
   "fresh_scores": {
    "on_time": {
     "mae": 0.616,
-    "rmse": 3.128,
+    "rmse": 3.117,
     "late_caught_pct": 0.0,
     "late_wrong_pct": null,
     "late_calls": 0,
@@ -126,59 +126,59 @@
    },
    "line_median": {
     "mae": 0.62,
-    "rmse": 3.104,
+    "rmse": 3.092,
     "late_caught_pct": 0.0,
     "late_wrong_pct": null,
     "late_calls": 0,
     "late_right": 0
    },
    "line_mean": {
-    "mae": 1.228,
-    "rmse": 2.957,
+    "mae": 1.227,
+    "rmse": 2.948,
     "late_caught_pct": 8.5,
-    "late_wrong_pct": 71.1,
-    "late_calls": 799,
+    "late_wrong_pct": 71.3,
+    "late_calls": 804,
     "late_right": 231
    },
    "model": {
-    "mae": 1.529,
-    "rmse": 3.744,
-    "late_caught_pct": 12.2,
-    "late_wrong_pct": 92.3,
-    "late_calls": 4257,
-    "late_right": 329
+    "mae": 1.446,
+    "rmse": 3.481,
+    "late_caught_pct": 10.8,
+    "late_wrong_pct": 90.6,
+    "late_calls": 3116,
+    "late_right": 294
    }
   }
  },
  "ahead": {
   "10": {
    "test_days": 7,
-   "test_rows": 55946,
-   "late_rows": 979,
+   "test_rows": 54224,
+   "late_rows": 944,
    "scores": {
     "on_time": {
-     "mae": 0.498,
-     "rmse": 2.358,
+     "mae": 0.5,
+     "rmse": 2.337,
      "late_caught_pct": 0.0,
      "late_wrong_pct": null,
      "late_calls": 0,
      "late_right": 0
     },
     "same_as_now": {
-     "mae": 0.28,
-     "rmse": 0.712,
-     "late_caught_pct": 72.5,
-     "late_wrong_pct": 17.3,
-     "late_calls": 859,
-     "late_right": 710
+     "mae": 0.282,
+     "rmse": 0.713,
+     "late_caught_pct": 72.1,
+     "late_wrong_pct": 17.2,
+     "late_calls": 822,
+     "late_right": 681
     },
     "model": {
-     "mae": 0.256,
-     "rmse": 0.703,
-     "late_caught_pct": 69.8,
-     "late_wrong_pct": 12.9,
-     "late_calls": 784,
-     "late_right": 683
+     "mae": 0.258,
+     "rmse": 0.705,
+     "late_caught_pct": 68.9,
+     "late_wrong_pct": 12.2,
+     "late_calls": 740,
+     "late_right": 650
     }
    },
    "daily": [
@@ -186,81 +186,81 @@
      "day": "2026-12-25",
      "train_rows": 140114,
      "train_code": "ad646dbb6b1c4b79",
-     "prediction_code": "258c4046e2e868db",
-     "trees": 147
+     "prediction_code": "eb3cd615184f5e51",
+     "trees": 200
     },
     {
      "day": "2026-12-26",
-     "train_rows": 148789,
-     "train_code": "50f5830a7b58bdbe",
-     "prediction_code": "efdd80ca5b39f7b1",
+     "train_rows": 148506,
+     "train_code": "692ca23a0f326147",
+     "prediction_code": "41cd9e4ff25cc988",
      "trees": 200
     },
     {
      "day": "2026-12-27",
-     "train_rows": 157530,
-     "train_code": "e636127962b69755",
-     "prediction_code": "5108474b69326161",
+     "train_rows": 156874,
+     "train_code": "f3c4aa07f3bd28a2",
+     "prediction_code": "69073e0ba4959c14",
      "trees": 200
     },
     {
      "day": "2026-12-28",
-     "train_rows": 166080,
-     "train_code": "20c6d0c75dccd279",
-     "prediction_code": "d7f8892e90bf9c4d",
+     "train_rows": 165068,
+     "train_code": "40ca95d54456885f",
+     "prediction_code": "8423b91088d8c53d",
      "trees": 200
     },
     {
      "day": "2026-12-29",
-     "train_rows": 174169,
-     "train_code": "e1255c7bc955c5ed",
-     "prediction_code": "09c9ffe751ddb6be",
+     "train_rows": 172726,
+     "train_code": "4a9ae11aec93022a",
+     "prediction_code": "b0ede18e9f91b8ed",
      "trees": 200
     },
     {
      "day": "2026-12-30",
-     "train_rows": 183546,
-     "train_code": "ffa8ea82f72d757f",
-     "prediction_code": "52c21745a6634ed5",
+     "train_rows": 181745,
+     "train_code": "9588d4fa5cb5e25c",
+     "prediction_code": "3236b2e0541e42ad",
      "trees": 200
     },
     {
      "day": "2026-12-31",
-     "train_rows": 191380,
-     "train_code": "f3e3a57fde914b4a",
-     "prediction_code": "f6c2d366fe59e55e",
-     "trees": 193
+     "train_rows": 189287,
+     "train_code": "795d2e8524dfd090",
+     "prediction_code": "dd9c3ac20a45dacb",
+     "trees": 200
     }
    ]
   },
   "20": {
    "test_days": 7,
-   "test_rows": 43285,
-   "late_rows": 847,
+   "test_rows": 41470,
+   "late_rows": 806,
    "scores": {
     "on_time": {
-     "mae": 0.554,
-     "rmse": 2.522,
+     "mae": 0.552,
+     "rmse": 2.505,
      "late_caught_pct": 0.0,
      "late_wrong_pct": null,
      "late_calls": 0,
      "late_right": 0
     },
     "same_as_now": {
-     "mae": 0.4,
-     "rmse": 1.011,
-     "late_caught_pct": 58.8,
-     "late_wrong_pct": 23.5,
-     "late_calls": 651,
-     "late_right": 498
+     "mae": 0.402,
+     "rmse": 1.003,
+     "late_caught_pct": 57.4,
+     "late_wrong_pct": 23.6,
+     "late_calls": 606,
+     "late_right": 463
     },
     "model": {
-     "mae": 0.364,
-     "rmse": 1.006,
-     "late_caught_pct": 54.7,
-     "late_wrong_pct": 14.4,
-     "late_calls": 541,
-     "late_right": 463
+     "mae": 0.366,
+     "rmse": 0.996,
+     "late_caught_pct": 52.7,
+     "late_wrong_pct": 14.1,
+     "late_calls": 495,
+     "late_right": 425
     }
    },
    "daily": [
@@ -268,81 +268,81 @@
      "day": "2026-12-25",
      "train_rows": 112060,
      "train_code": "dbe5925a1e161cd4",
-     "prediction_code": "72e07386c29903a1",
-     "trees": 135
+     "prediction_code": "debc5aaef725012f",
+     "trees": 200
     },
     {
      "day": "2026-12-26",
-     "train_rows": 118960,
-     "train_code": "361b825d59a1bedd",
-     "prediction_code": "7912754dc0095075",
+     "train_rows": 118662,
+     "train_code": "41ed584d18e14dad",
+     "prediction_code": "39054f694fa2ce16",
      "trees": 200
     },
     {
      "day": "2026-12-27",
-     "train_rows": 125698,
-     "train_code": "ef2cfdc11bc91de7",
-     "prediction_code": "688d51ece401e155",
-     "trees": 200
+     "train_rows": 125019,
+     "train_code": "70b193925dfb7281",
+     "prediction_code": "f9a87471ed63f401",
+     "trees": 173
     },
     {
      "day": "2026-12-28",
-     "train_rows": 132238,
-     "train_code": "08fc022209a849bd",
-     "prediction_code": "da77bb570cf9d9cc",
+     "train_rows": 131210,
+     "train_code": "0a912b722623ec52",
+     "prediction_code": "bc1c635d0ac9ce65",
      "trees": 200
     },
     {
      "day": "2026-12-29",
-     "train_rows": 138131,
-     "train_code": "03606752738f88f3",
-     "prediction_code": "f472f247c33adec7",
+     "train_rows": 136714,
+     "train_code": "d129ca775129ef12",
+     "prediction_code": "49dd03e3327d6fc6",
      "trees": 200
     },
     {
      "day": "2026-12-30",
-     "train_rows": 145520,
-     "train_code": "08a6bcd9852205e3",
-     "prediction_code": "c7c3e7a24012305b",
+     "train_rows": 143741,
+     "train_code": "70df1f44cb31c1be",
+     "prediction_code": "d4e515620c4775e3",
      "trees": 200
     },
     {
      "day": "2026-12-31",
-     "train_rows": 151645,
-     "train_code": "241d578691f80011",
-     "prediction_code": "d4870edceb0aa2af",
+     "train_rows": 149561,
+     "train_code": "08631b636154d3b1",
+     "prediction_code": "c1b2fab4c2ff6aa7",
      "trees": 200
     }
    ]
   },
   "30": {
    "test_days": 7,
-   "test_rows": 32235,
-   "late_rows": 737,
+   "test_rows": 30562,
+   "late_rows": 693,
    "scores": {
     "on_time": {
-     "mae": 0.621,
-     "rmse": 2.601,
+     "mae": 0.622,
+     "rmse": 2.612,
      "late_caught_pct": 0.0,
      "late_wrong_pct": null,
      "late_calls": 0,
      "late_right": 0
     },
     "same_as_now": {
-     "mae": 0.505,
-     "rmse": 1.271,
-     "late_caught_pct": 48.7,
-     "late_wrong_pct": 27.2,
-     "late_calls": 493,
-     "late_right": 359
+     "mae": 0.511,
+     "rmse": 1.256,
+     "late_caught_pct": 47.8,
+     "late_wrong_pct": 26.6,
+     "late_calls": 451,
+     "late_right": 331
     },
     "model": {
-     "mae": 0.472,
-     "rmse": 1.288,
-     "late_caught_pct": 44.4,
-     "late_wrong_pct": 21.6,
-     "late_calls": 417,
-     "late_right": 327
+     "mae": 0.469,
+     "rmse": 1.255,
+     "late_caught_pct": 43.0,
+     "late_wrong_pct": 17.9,
+     "late_calls": 363,
+     "late_right": 298
     }
    },
    "daily": [
@@ -350,49 +350,49 @@
      "day": "2026-12-25",
      "train_rows": 86867,
      "train_code": "aa8611670b7f36f5",
-     "prediction_code": "3a6b861f0352707b",
+     "prediction_code": "bb6b7dd46ab88181",
      "trees": 200
     },
     {
      "day": "2026-12-26",
-     "train_rows": 92182,
-     "train_code": "c4e06d4607bcfe86",
-     "prediction_code": "6e0a48d6b16ec368",
-     "trees": 197
+     "train_rows": 91923,
+     "train_code": "41e9be2606ed7545",
+     "prediction_code": "83ed9aed44411037",
+     "trees": 142
     },
     {
      "day": "2026-12-27",
-     "train_rows": 97217,
-     "train_code": "60572f2d1b8b9d5e",
-     "prediction_code": "e5a15b7a95dc53bc",
+     "train_rows": 96609,
+     "train_code": "17ac248203e499a8",
+     "prediction_code": "4c1dc2cdbba98002",
      "trees": 200
     },
     {
      "day": "2026-12-28",
-     "train_rows": 102053,
-     "train_code": "51a39bb0624cb834",
-     "prediction_code": "a95bb371ee47c676",
-     "trees": 173
+     "train_rows": 101125,
+     "train_code": "7b5061ec19d0b5eb",
+     "prediction_code": "cda429ffacf8a4db",
+     "trees": 200
     },
     {
      "day": "2026-12-29",
-     "train_rows": 106117,
-     "train_code": "246325d116be9cb1",
-     "prediction_code": "37786a0cfa99ee52",
-     "trees": 190
+     "train_rows": 104857,
+     "train_code": "0bf169826a038a46",
+     "prediction_code": "91a92d273cdb52a5",
+     "trees": 200
     },
     {
      "day": "2026-12-30",
-     "train_rows": 111692,
-     "train_code": "bafc9d4498c7448f",
-     "prediction_code": "388d9250c772e63f",
+     "train_rows": 110100,
+     "train_code": "57fc5d075f129881",
+     "prediction_code": "03e9293957d364f1",
      "trees": 200
     },
     {
      "day": "2026-12-31",
-     "train_rows": 116273,
-     "train_code": "387b93a896b32368",
-     "prediction_code": "cf0df8e1eb182723",
+     "train_rows": 114405,
+     "train_code": "9c9433282d14e2af",
+     "prediction_code": "d4ed07d84b421287",
      "trees": 200
     }
    ]
