@@ -1,10 +1,10 @@
 {
- "slots": 2903,
- "readings": 460015,
+ "slots": 2919,
+ "readings": 462073,
  "first": "2026-12-11 11:59:05+11:00",
- "last": "2027-01-01 06:20:02+11:00",
- "rainy_hours": 133,
+ "last": "2027-01-01 09:00:01+11:00",
+ "rainy_hours": 134,
  "over_2h": 142,
  "trains_over_2h": 22,
- "data_rev": "1c022aa"
+ "data_rev": "b728dda"
 }
