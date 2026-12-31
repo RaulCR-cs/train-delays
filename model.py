@@ -34,7 +34,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 import weather
-from data_io import hour_start, load_readings
+from data_io import STALE, hour_start, load_readings
 
 WEATHER = ["rain_mm", "temp_c", "wind_kmh"]
 FEATURES = ["line_code", "hour", "weekday"] + WEATHER
@@ -110,6 +110,11 @@ def evaluate(df: pd.DataFrame) -> dict:
     # the readings that have one as well as on all of them
     covered = test[WEATHER].notna().all(axis=1)
     per_day = covered.groupby(test.time.dt.date).agg(["size", "sum"])
+    # the live view leaves out a report older than 15 minutes. score the readings that pass that
+    # rule on their own, and count apart the ones that don't say when they were reported
+    said = test.updated_at if "updated_at" in test else pd.Series(np.nan, index=test.index)
+    age = (test.polled_at - said).where(said > 0)
+    fresh = age <= STALE
     return {
         "test_days": len(days), "test_rows": int(len(test)),
         "test_from": str(test.time.min()), "test_to": str(test.time.max()),
@@ -121,6 +126,10 @@ def evaluate(df: pd.DataFrame) -> dict:
         "covered_late_rows": int((test.delay_min[covered] >= LATE).sum()),
         "covered_scores": {name: score(test.delay_min[covered], g[name][covered]) for name in g}
                           if covered.any() else None,
+        "freshness": {"fresh_rows": int(fresh.sum()), "old_rows": int((age > STALE).sum()),
+                      "unknown_rows": int(age.isna().sum()),
+                      "fresh_scores": {name: score(test.delay_min[fresh], g[name][fresh]) for name in g}
+                                      if fresh.any() else None},
     }
 
 

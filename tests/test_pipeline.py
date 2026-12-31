@@ -204,6 +204,16 @@ class Forecasts(unittest.TestCase):
         self.assertLessEqual(got.available.iloc[0], got.hour_start.iloc[0])
 
 class Model(unittest.TestCase):
+    def test_the_fresh_readings_are_also_scored_on_their_own(self):
+        df = build(tidy(readings(n_slots=600, trips=("a", "b", "c"), wobble=True), routes=None), pd.DataFrame())
+        age = pd.Series(60, index=df.index).mask(df.trip_id == "b", 1200)
+        df["updated_at"] = (df.polled_at - age).mask(df.trip_id == "c")
+        r = evaluate(df)
+        f = r["freshness"]
+        third = r["test_rows"] // 3
+        self.assertEqual((f["fresh_rows"], f["old_rows"], f["unknown_rows"]), (third, third, third))
+        self.assertEqual(set(f["fresh_scores"]), set(r["scores"]))
+
     def test_every_guess_is_scored_on_the_same_days(self):
         df = build(tidy(readings(n_slots=600, trips=("a", "b", "c"), wobble=True), routes=None), pd.DataFrame())
         r = evaluate(df)

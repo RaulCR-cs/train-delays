@@ -149,6 +149,32 @@ class PredictionWording(unittest.TestCase):
         self.assertIn("No forecast at all for 30 December (17,162 readings) and 31 December (10 readings)", text)
         self.assertNotIn("29 December", text)
 
+    def test_app_shows_the_score_on_fresh_readings(self):
+        import json
+        import streamlit
+        from streamlit.testing.v1 import AppTest
+        from model import score
+        one = score(pd.Series([0, 6]), pd.Series([0, 6]))
+        scores = {k: one for k in ("on_time", "line_median", "line_mean", "model")}
+        fresh = {k: dict(one, mae=0.5 if k == "on_time" else 1.25) for k in scores}
+        fake = {"test_days": 3, "test_to": "2026-12-31 10:30:01+11:00", "late_rows": 3, "scores": scores,
+                "freshness": {"fresh_rows": 9000, "old_rows": 400, "unknown_rows": 70, "fresh_scores": fresh}}
+        real = json.load
+
+        def load(f, **kw):
+            return dict(fake) if f.name.endswith("model.json") else real(f, **kw)
+
+        streamlit.cache_data.clear()
+        self.addCleanup(streamlit.cache_data.clear)
+        with mock.patch.object(json, "load", load), mock.patch.dict(os.environ, {"TFNSW_API_KEY": ""}):
+            at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60).run()
+        self.assertFalse(at.exception)
+        text = " ".join(m.value for m in at.markdown)
+        self.assertIn("9,000 readings that pass that rule, guessing on time was off by 0.50 min and the model "
+                      "by 1.25 min", text)
+        self.assertIn("400 readings were older than that", text)
+        self.assertIn("70 don't say when", text)
+
     def test_app_copes_with_no_late_readings(self):
         import json
         import streamlit

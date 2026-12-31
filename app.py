@@ -282,6 +282,13 @@ if model:
             st.dataframe(pd.DataFrame(model["coverage"]).rename(
                 columns={"rows": "readings", "with_forecast": "with a forecast"}).set_index("day"), width="stretch",
                 alt="For each test day, how many readings there were and how many had a forecast.")
+    aged = model.get("freshness")
+    if aged and aged["fresh_scores"]:
+        st.write(f"The live view skips a train that hasn't reported in 15 minutes. On the {aged['fresh_rows']:,} "
+                 f"readings that pass that rule, guessing on time was off by "
+                 f"{aged['fresh_scores']['on_time']['mae']:.2f} min and the model by "
+                 f"{aged['fresh_scores']['model']['mae']:.2f} min. {aged['old_rows']:,} readings were older than "
+                 f"that and {aged['unknown_rows']:,} don't say when they were reported.")
     calls, right = s["model"].get("late_calls"), s["model"].get("late_right")
     if calls is not None:
         caught = s["model"]["late_caught_pct"]
