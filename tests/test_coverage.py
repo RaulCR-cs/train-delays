@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 import pandas as pd
+import requests
 
 import weather
 from model import build, evaluate
@@ -64,6 +65,37 @@ class Retry(unittest.TestCase):
             got = weather.load_forecasts()
         self.assertEqual(asked, [11, 12])
         self.assertEqual(got.hour_start.dt.day.value_counts().to_dict(), {10: 24, 11: 24, 12: 24})
+
+class MissingRun(unittest.TestCase):
+    """the weather service never had the run of 29 December 2026"""
+
+    def ask(self, status):
+        asked = []
+
+        def get(url, params):
+            asked.append(params["run"][:10])
+            if params["run"].startswith("2026-12-29"):
+                reply = requests.Response()
+                reply.status_code = status
+                raise requests.HTTPError(response=reply)
+            times = pd.date_range(params["run"], periods=72, freq="h").strftime("%Y-%m-%dT%H:%M")
+            hourly = {"time": list(times), **{f: [1.0] * 72 for f in weather.FIELDS}}
+            return mock.Mock(json=lambda: {"timezone": "GMT", "hourly": hourly})
+
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), mock.patch.object(weather, "get", get):
+            weather.update_forecasts([pd.Timestamp("2026-12-30").date()])
+            return asked, weather.load_forecasts()
+
+    def test_the_run_before_fills_a_day_whose_own_run_is_gone(self):
+        asked, got = self.ask(400)
+        self.assertEqual(asked, ["2026-12-29", "2026-12-28"])
+        self.assertEqual(len(got), 24)
+        self.assertEqual(set(got.issued), {pd.Timestamp("2026-12-28", tz="UTC")})
+
+    def test_a_busy_service_does_not_settle_for_the_older_run(self):
+        asked, got = self.ask(503)
+        self.assertEqual(asked, ["2026-12-29"])
+        self.assertEqual(len(got), 0)
 
 class AppCoverage(unittest.TestCase):
     def test_app_compares_on_covered_rows_and_shows_all_rows_apart(self):

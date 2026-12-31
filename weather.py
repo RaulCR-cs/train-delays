@@ -16,7 +16,7 @@ temperature and wind are readings at the stamped time, so they stay.
 
 weather.csv is open-meteo's later estimate of each hour, which is what the chart compares
 delays with. the model can't use that, since nobody has it in advance. forecast.csv holds the
-ECMWF run from the day before each day, with when it was issued and when it could be had.
+ECMWF run from the day before each day (two before if that one is missing), with when it was issued and when it could be had.
 
 open-meteo sometimes says it's too busy. each request gets a few tries, and if they all fail
 the old weather.csv stays as it is, so the rest of the summary can still run.
@@ -85,18 +85,25 @@ def load(path=OUT) -> pd.DataFrame:
     return df
 
 
-def from_run(body: dict, day) -> pd.DataFrame:
-    """one day's hours out of the run started at 00:00 UTC the day before"""
+def from_run(body: dict, day, back: int = 1) -> pd.DataFrame:
+    """one day's hours out of the run started at 00:00 UTC, `back` days earlier"""
     df = from_response(body)
     df = df[df.hour_start.dt.date == day].dropna(subset=["rain_mm"])
-    issued = pd.Timestamp(day, tz="UTC") - pd.Timedelta("1D")
+    issued = pd.Timestamp(day, tz="UTC") - pd.Timedelta(days=back)
     return df.assign(issued=issued, available=issued + DELAY)
 
 def fetch_run(day) -> pd.DataFrame:
-    run = pd.Timestamp(day) - pd.Timedelta("1D")
-    params = dict(SYDNEY, hourly=",".join(FIELDS), models="ecmwf_ifs025", forecast_days=3,
-                  run=f"{run:%Y-%m-%d}T00:00", timezone="GMT")
-    return from_run(get(RUNS_URL, params).json(), day)
+    """the run from the day before, or the one before that if the service never got it"""
+    for back in (1, 2):
+        run = pd.Timestamp(day) - pd.Timedelta(days=back)
+        params = dict(SYDNEY, hourly=",".join(FIELDS), models="ecmwf_ifs025", forecast_days=3,
+                      run=f"{run:%Y-%m-%d}T00:00", timezone="GMT")
+        try:
+            return from_run(get(RUNS_URL, params).json(), day, back)
+        except requests.HTTPError as err:
+            # 400 is the service saying it hasn't got that run; anything else is worth waiting out
+            if back == 2 or getattr(err.response, "status_code", None) != 400:
+                raise
 
 def as_of(fc: pd.DataFrame) -> pd.DataFrame:
     """for each hour, the newest run that was out before that day started"""
