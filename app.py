@@ -279,9 +279,13 @@ if model:
                 alt="For each test day, how many readings there were and how many had a forecast.")
     calls, right = s["model"].get("late_calls"), s["model"].get("late_right")
     if calls is not None:
-        st.write(f"There were {late_rows:,} readings that were 5 or more minutes late, and the model caught "
-                 f"{s['model']['late_caught_pct']:.1f}% of them. It made {calls:,} late calls and "
-                 f"{calls - right:,} were wrong.")
+        caught = s["model"]["late_caught_pct"]
+        lead = ("No readings were 5 or more minutes late. The model" if caught is None else
+                f"There were {late_rows:,} readings that were 5 or more minutes late, and the model caught "
+                f"{caught:.1f}% of them. It")
+        wrong = calls - right
+        st.write(f"{lead} made {calls:,} late call{'' if calls == 1 else 's'} and "
+                 f"{wrong:,} {'was' if wrong == 1 else 'were'} wrong.")
     model_names = {"on_time": "every train on time", "line_median": "the line's median", "line_mean": "the line's average",
              "model": "the model"}
     st.dataframe(pd.DataFrame({
@@ -289,7 +293,7 @@ if model:
         "late readings caught (%)": {model_names[k]: v["late_caught_pct"] for k, v in s.items()},
         "late calls": {model_names[k]: v.get("late_calls") for k, v in s.items()},
         "late calls that were wrong (%)": {model_names[k]: v["late_wrong_pct"] for k, v in s.items()},
-    }).rename_axis("guess"), width="stretch", placeholder="no late calls",
+    }).rename_axis("guess"), width="stretch", placeholder="nothing to count",
         alt="Each way of guessing, with its average miss, the late readings it caught, how many late calls it made "
             "and how often they were wrong.")
     st.caption("Most readings are exactly on time, so guessing on time gets a small average miss and still misses "

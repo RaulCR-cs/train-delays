@@ -123,6 +123,30 @@ class PredictionWording(unittest.TestCase):
         self.assertIn("10:30 on 24 December", text)
         self.assertNotIn("late trains", text)
 
+    def test_app_copes_with_no_late_readings(self):
+        import json
+        import streamlit
+        from streamlit.testing.v1 import AppTest
+        from model import score
+        real = json.load
+        self.addCleanup(streamlit.cache_data.clear)
+        for guess, calls in (([0, 1], 0), ([5, 1], 1)):
+            with self.subTest(late_calls=calls):
+                one = score(pd.Series([0, 1]), pd.Series(guess))
+                scores = {k: one for k in ("on_time", "line_median", "line_mean", "model")}
+                fake = {"test_days": 7, "test_to": "2026-12-24 10:30:01+11:00", "late_rows": 0, "scores": scores}
+
+                def load(f, **kw):
+                    return dict(fake) if f.name.endswith("model.json") else real(f, **kw)
+
+                streamlit.cache_data.clear()
+                with mock.patch.object(json, "load", load), mock.patch.dict(os.environ, {"TFNSW_API_KEY": ""}):
+                    at = AppTest.from_file(os.path.abspath("app.py"), default_timeout=60).run()
+                self.assertFalse(at.exception)
+                text = " ".join(m.value for m in at.markdown)
+                self.assertIn("No readings were 5 or more minutes late", text)
+                self.assertIn(f"made {calls} late call", text)
+
     def test_the_live_view_really_updates_every_minute(self):
         import streamlit
         from streamlit.runtime.caching import cache_utils
